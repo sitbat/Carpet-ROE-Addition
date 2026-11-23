@@ -2,6 +2,10 @@
 
 目标为 Minecraft Java 26.3 专用服务端，Fabric Loader 0.20.1、Java 25 和 Carpet 26.3。实机环境还装有 Fabric API 0.165.2+26.3、Lithium 0.26.3、C2ME 0.4.2-alpha.0.116、ServerCore 1.5.20、Carpet TIS Addition 1.83.3。基线、关闭、开启与热切换组均从同一份隔离超平坦世界复制。详见 [运行方法](verification/README.md) 和 [性能与字节码数据](verification/PERFORMANCE.md)。
 
+## 0.1.2 中文菜单验证
+
+隔离服在默认 `en_us` 和切换到 `zh_cn` 后，均通过 `/carpet list ROE` 验证中文名称，并在规则详情看到中文说明和 `[ROE]` 分类。两种语言下都验证了双向热切换。`Level.tickBlockEntities()` 的规范化字节码与基线一致。 [控制台记录](verification/evidence/native-0.1.2.log)
+
 ## 0.1.1 原生 Carpet 命令验证
 
 隔离服确认 `/carpet` 显示 `[ROE]`，`/carpet list ROE` 列出该规则，默认关闭。原生命令运行中双向切换成功，`setDefault` 写入 `world/carpet.conf`，重启后仍读取为 `true`。与无 ROE 基线相比，五次热切换组和启动即开启组的 130 刻快照及 294 条有序事件均完全一致，`Level.tickBlockEntities()` 的规范化字节码也一致。 [控制台与对照摘要](verification/evidence/native-0.1.1.log)

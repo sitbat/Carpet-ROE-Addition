@@ -1,0 +1,17 @@
+Carpet ROE Addition 0.1.2 SHA-256 a13be53ab56908a80e8fe385fca62f3f98f6bfa56bb1ae4d705b489dcd6defb7
+[20:48:18] [Server thread/INFO]: System chat: current value: en_us (default value)
+[Porting] [survival] [logger] [ROE] [experimental] [creative] [command] [dispenser] [TISCM Network Protocol] [CARPET MOD] [feature] [optimization] [scarpet] [client] [TNT] [bugfix] [TIS]
+[20:48:18] [Server thread/INFO]: System chat: - 方块实体更新项移除优化 (fastBlockEntityTickerRemoval) [true] [false]
+[20:48:18] [Server thread/INFO]: System chat: 方块实体更新项移除优化 (fastBlockEntityTickerRemoval)
+[20:48:18] [Server thread/INFO]: System chat: 减少清理失效方块实体更新项时的数组搬运。开关在下一次世界更新前生效。
+[20:48:18] [Server thread/INFO]: System chat: Tags: [ROE]
+[20:48:18] [Server thread/INFO]: System chat: fastBlockEntityTickerRemoval: true, [Change permanently?]
+[20:48:18] [Server thread/INFO]: System chat: fastBlockEntityTickerRemoval: false, [Change permanently?]
+[20:48:18] [Server thread/INFO]: System chat: language: zh_cn, [永久更改?]
+[移植] [生存] [记录器] [ROE] [试验性] [创造] [指令] [发射器] [TISCM网络协议] [carpet mod] [特性] [优化] [Scarpet脚本语言] [客户端] [TNT] [漏洞修复] [TIS]
+[20:48:19] [Server thread/INFO]: System chat: - 方块实体更新项移除优化 (fastBlockEntityTickerRemoval) [true] [false]
+[20:48:19] [Server thread/INFO]: System chat: 方块实体更新项移除优化 (fastBlockEntityTickerRemoval)
+[20:48:19] [Server thread/INFO]: System chat: 减少清理失效方块实体更新项时的数组搬运。开关在下一次世界更新前生效。
+[20:48:19] [Server thread/INFO]: System chat: 分类: [ROE]
+[20:48:19] [Server thread/INFO]: System chat: fastBlockEntityTickerRemoval: true, [永久更改?]
+[20:48:19] [Server thread/INFO]: System chat: fastBlockEntityTickerRemoval: false, [永久更改?]

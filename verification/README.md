@@ -6,7 +6,7 @@
 .\gradlew.bat build verificationJar
 ```
 
-将准备好的 Fabric 26.3 / Loader 0.20.1 服务端目录、使用默认 Carpet 规则的初始超平坦世界和各模组 JAR 路径设为下面的 PowerShell 变量。启动脚本将选定文件复制到新目录，所有测试组从同一份离线世界复制。请让 `$Scratch` 指向存放日志与临时世界的目录。下面的命令适用于 0.1.1，历史性能结果使用 0.1.0。[性能与字节码验证](PERFORMANCE.md)
+将准备好的 Fabric 26.3 / Loader 0.20.1 服务端目录、使用默认 Carpet 规则的初始超平坦世界和各模组 JAR 路径设为下面的 PowerShell 变量。启动脚本将选定文件复制到新目录，所有测试组从同一份离线世界复制。请让 `$Scratch` 指向存放日志与临时世界的目录。下面的命令适用于 0.1.2，历史性能结果使用 0.1.0。[性能与字节码验证](PERFORMANCE.md)
 
 ```powershell
 $Prepared = 'D:\path\to\prepared-fabric-server'
@@ -20,8 +20,8 @@ $Dependencies = @(
     'D:\path\to\mods\c2me-fabric-mc26.3-0.4.2-alpha.0.116.jar'
     'D:\path\to\mods\servercore-fabric-1.5.20+26.3.jar'
 )
-$Probe = (Resolve-Path 'build/libs/carpet-roe-addition-0.1.1+mc26.3-verification.jar').Path
-$Roe = (Resolve-Path 'build/libs/carpet-roe-addition-0.1.1+mc26.3.jar').Path
+$Probe = (Resolve-Path 'build/libs/carpet-roe-addition-0.1.2+mc26.3-verification.jar').Path
+$Roe = (Resolve-Path 'build/libs/carpet-roe-addition-0.1.2+mc26.3.jar').Path
 $Mods = @(foreach ($Jar in $Dependencies + @($Probe)) { '--mod'; $Jar })
 $Wait = @('--wait-for', 'ROE verification start', '--wait-for', 'ROE verification complete')
 
