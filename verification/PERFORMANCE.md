@@ -58,7 +58,7 @@
 
 ## 复测
 
-先在项目根目录运行 `./gradlew verificationJar`，Windows 使用 `.\gradlew.bat verificationJar`。使用 [run_server.py](run_server.py) 将已配置好的 Fabric 26.3 服务端文件和指定的模组复制到一个新目录。为三组传入同一离线世界的路径 `--initial-world`，使用六个固定依赖版本以及同一个探针 JAR。基线省略发行 JAR，关闭组仅加入发行 JAR，开启组再传入 `--rule carpet-roe.conf fastBlockEntityTickerRemoval true`。
+先在项目根目录运行 `./gradlew verificationJar`，Windows 使用 `.\gradlew.bat verificationJar`。使用 [run_server.py](run_server.py) 将已配置好的 Fabric 26.3 服务端文件和指定的模组复制到一个新目录。为三组传入同一离线世界的路径 `--initial-world`，使用六个固定依赖版本以及同一个探针 JAR。基线省略发行 JAR，关闭组仅加入发行 JAR。原始 0.1.0 矩阵的开启组使用 `--rule carpet-roe.conf fastBlockEntityTickerRemoval true`。复测 0.1.1 时为开启组使用 `--rule carpet.conf fastBlockEntityTickerRemoval true`。
 
 大量删除组附加参数如下。普通组将 `scenario`、`warmup`、`ticks` 改为 `normal`、`500`、`5000`。
 

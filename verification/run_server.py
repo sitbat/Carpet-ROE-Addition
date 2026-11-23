@@ -90,7 +90,11 @@ def prepare_directory(args):
             if Path(filename).name != filename or not filename.endswith(".conf"):
                 raise ValueError("the rule config must be a single .conf filename")
             (run_dir / "world").mkdir(exist_ok=True)
-            (run_dir / "world" / filename).write_text(f"{name} {value}\n", encoding="utf-8")
+            config = run_dir / "world" / filename
+            lines = config.read_text(encoding="utf-8").splitlines() if config.exists() else []
+            lines = [line for line in lines if line.split(maxsplit=1)[:1] != [name]]
+            lines.append(f"{name} {value}")
+            config.write_text("\n".join(lines) + "\n", encoding="utf-8")
         (run_dir / MARKER).touch()
 
     # Reapply the fixed loopback binding on restart. The server rewrites this file.

@@ -2,6 +2,12 @@
 
 目标为 Minecraft Java 26.3 专用服务端，Fabric Loader 0.20.1、Java 25 和 Carpet 26.3。实机环境还装有 Fabric API 0.165.2+26.3、Lithium 0.26.3、C2ME 0.4.2-alpha.0.116、ServerCore 1.5.20、Carpet TIS Addition 1.83.3。基线、关闭、开启与热切换组均从同一份隔离超平坦世界复制。详见 [运行方法](verification/README.md) 和 [性能与字节码数据](verification/PERFORMANCE.md)。
 
+## 0.1.1 原生 Carpet 命令验证
+
+隔离服确认 `/carpet` 显示 `[ROE]`，`/carpet list ROE` 列出该规则，默认关闭。原生命令运行中双向切换成功，`setDefault` 写入 `world/carpet.conf`，重启后仍读取为 `true`。与无 ROE 基线相比，五次热切换组和启动即开启组的 130 刻快照及 294 条有序事件均完全一致，`Level.tickBlockEntities()` 的规范化字节码也一致。 [控制台与对照摘要](verification/evidence/native-0.1.1.log)
+
+下文保留 0.1.0 的完整逐刻与性能验证记录。两版使用相同的活跃 ticker 列表实现。
+
 ## 列表差分与模组接口
 
 - Java 25 `ArrayList` 对照通过。64,000 次带固定种子的随机操作外，还覆盖真实 tick 流程的模型、同刻读取、相同引用的多个位置、重新绑定、冻结清理、pending 下刻合并、异常前已提交的删除、现存迭代器、批量操作和热切换。TIS 使用的 `Collections.reverse` 和定种子的 `Collections.shuffle` 均纳入对照。

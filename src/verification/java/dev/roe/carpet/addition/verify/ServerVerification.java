@@ -275,7 +275,7 @@ public final class ServerVerification {
         LevelTickerAccessor tickers = (LevelTickerAccessor) level;
         activeAtSwitch = new ListSnapshot(tickers.roeVerification$activeTickers());
         pendingAtSwitch = new ListSnapshot(tickers.roeVerification$pendingTickers());
-        command(server, "carpet-roe fastBlockEntityTickerRemoval " + enable);
+        command(server, "carpet fastBlockEntityTickerRemoval " + enable);
     }
 
     private static void command(MinecraftServer server, String command) {

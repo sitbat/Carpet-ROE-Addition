@@ -1,0 +1,40 @@
+Carpet ROE Addition 0.1.1 SHA-256 92efec8c6d974909042c6f8890214acfc3e2d0490ac3085757099c7c6a9be653
+[Porting] [survival] [logger] [ROE] [experimental] [creative] [command] [dispenser] [TISCM Network Protocol] [CARPET MOD] [feature] [optimization] [scarpet] [client] [TNT] [bugfix] [TIS]
+[19:15:05] [Server thread/INFO]: System chat: - fastBlockEntityTickerRemoval [true] [false]
+[19:15:05] [Server thread/INFO]: System chat: fastBlockEntityTickerRemoval
+[19:15:05] [Server thread/INFO]: System chat: Tags: [ROE]
+[19:15:05] [Server thread/INFO]: System chat: current value: false (default value)
+[19:15:05] [Server thread/INFO]: System chat: fastBlockEntityTickerRemoval: true, [Change permanently?]
+[19:15:06] [Server thread/INFO]: System chat: fastBlockEntityTickerRemoval
+[19:15:06] [Server thread/INFO]: System chat: Tags: [ROE]
+[19:15:06] [Server thread/INFO]: System chat: current value: true (modified value)
+[19:15:06] [Server thread/INFO]: System chat: fastBlockEntityTickerRemoval: false, [Change permanently?]
+[19:15:06] [Server thread/INFO]: System chat: fastBlockEntityTickerRemoval
+[19:15:06] [Server thread/INFO]: System chat: Tags: [ROE]
+[19:15:06] [Server thread/INFO]: System chat: current value: false (default value)
+[19:15:06] [Server thread/INFO]: System chat: Rule fastBlockEntityTickerRemoval will now default to true
+[19:15:14] [Server thread/INFO]: System chat: fastBlockEntityTickerRemoval
+[19:15:14] [Server thread/INFO]: System chat: Tags: [ROE]
+[19:15:14] [Server thread/INFO]: System chat: current value: true (modified value)
+[19:15:14] [Server thread/INFO]: System chat: - fastBlockEntityTickerRemoval [true] [false]
+fastBlockEntityTickerRemoval true
+[19:15:03] [Server thread/INFO]: ROE verification hot switch preserved lists and iterators: true (active=67, pending=1)
+[19:15:03] [Server thread/INFO]: ROE verification hot switch preserved lists and iterators: false (active=67, pending=1)
+[19:15:03] [Server thread/INFO]: ROE verification hot switch preserved lists and iterators: true (active=67, pending=1)
+[19:15:03] [Server thread/INFO]: ROE verification hot switch preserved lists and iterators: false (active=65, pending=0)
+[19:15:03] [Server thread/INFO]: ROE verification hot switch preserved lists and iterators: true (active=65, pending=1)
+[19:15:07] [Server thread/INFO]: ROE verification complete: trace with 130 ticks at 1795432507787
+Trace comparison baseline / startup enabled / hot switch.
+trace-baseline-final\roe-verification.tsv
+  snapshots 130 SHA-256 10cdfc39634519e9cdcaf53e35b001e03800b9db2d26e59170bff22aee9a9ad2
+  events    294 SHA-256 4cf19bec3ee4d067074b5dbf3a4c54cfd590613353419d4809787d3a76beb663
+  block=40, neighbor=228, piston=24, tnt_spawn=1, tnt_explode=1, ticks_with_b36=8, ticks_with_tnt=81
+trace-on-native\roe-verification.tsv
+  snapshots 130 SHA-256 10cdfc39634519e9cdcaf53e35b001e03800b9db2d26e59170bff22aee9a9ad2
+  events    294 SHA-256 4cf19bec3ee4d067074b5dbf3a4c54cfd590613353419d4809787d3a76beb663
+  block=40, neighbor=228, piston=24, tnt_spawn=1, tnt_explode=1, ticks_with_b36=8, ticks_with_tnt=81
+trace-switch-native\roe-verification.tsv
+  snapshots 130 SHA-256 10cdfc39634519e9cdcaf53e35b001e03800b9db2d26e59170bff22aee9a9ad2
+  events    294 SHA-256 4cf19bec3ee4d067074b5dbf3a4c54cfd590613353419d4809787d3a76beb663
+  block=40, neighbor=228, piston=24, tnt_spawn=1, tnt_explode=1, ticks_with_b36=8, ticks_with_tnt=81
+Exact snapshots and ordered events match for trace

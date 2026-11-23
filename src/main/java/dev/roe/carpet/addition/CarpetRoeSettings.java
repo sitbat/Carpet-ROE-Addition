@@ -5,6 +5,6 @@ import carpet.api.settings.Rule;
 public final class CarpetRoeSettings {
     private CarpetRoeSettings() {}
 
-    @Rule(categories = "optimization")
+    @Rule(categories = "ROE")
     public static boolean fastBlockEntityTickerRemoval = false;
 }

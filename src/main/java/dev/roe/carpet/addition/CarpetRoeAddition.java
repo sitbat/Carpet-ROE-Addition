@@ -2,7 +2,6 @@ package dev.roe.carpet.addition;
 
 import carpet.CarpetExtension;
 import carpet.CarpetServer;
-import carpet.api.settings.SettingsManager;
 import java.util.Map;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -10,16 +9,12 @@ import net.minecraft.server.MinecraftServer;
 
 public final class CarpetRoeAddition implements ModInitializer, CarpetExtension {
     public static final String ID = "carpet-roe-addition";
-    private static final String NAME = "Carpet ROE Addition";
-    private static final String RULE_DESCRIPTION_KEY = "carpet-roe.rule.fastBlockEntityTickerRemoval.desc";
+    private static final String RULE_DESCRIPTION_KEY = "carpet.rule.fastBlockEntityTickerRemoval.desc";
     private static final String RULE_DESCRIPTION = "Reduces reference moves when removing inactive block entity tickers. Applies before the next world tick.";
     private static boolean fastRemoval;
 
-    private SettingsManager settings;
-
     @Override
     public void onInitialize() {
-        settings = new SettingsManager(version(), "carpet-roe", NAME);
         CarpetServer.manageExtension(this);
     }
 
@@ -29,13 +24,8 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     }
 
     @Override
-    public SettingsManager extensionSettingsManager() {
-        return settings;
-    }
-
-    @Override
     public void onGameStarted() {
-        settings.parseSettingsClass(CarpetRoeSettings.class);
+        CarpetServer.settingsManager.parseSettingsClass(CarpetRoeSettings.class);
     }
 
     @Override
