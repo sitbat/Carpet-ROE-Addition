@@ -1,0 +1,30 @@
+# Carpet ROE Addition 验证记录
+
+目标为 Minecraft Java 26.3 专用服务端，Fabric Loader 0.20.1、Java 25 和 Carpet 26.3。实机环境还装有 Fabric API 0.165.2+26.3、Lithium 0.26.3、C2ME 0.4.2-alpha.0.116、ServerCore 1.5.20、Carpet TIS Addition 1.83.3。基线、关闭、开启与热切换组均从同一份隔离超平坦世界复制。详见 [运行方法](verification/README.md) 和 [性能与字节码数据](verification/PERFORMANCE.md)。
+
+## 列表差分与模组接口
+
+- Java 25 `ArrayList` 对照通过。64,000 次带固定种子的随机操作外，还覆盖真实 tick 流程的模型、同刻读取、相同引用的多个位置、重新绑定、冻结清理、pending 下刻合并、异常前已提交的删除、现存迭代器、批量操作和热切换。TIS 使用的 `Collections.reverse` 和定种子的 `Collections.shuffle` 均纳入对照。
+- 已检索官方 26.3 服务端 JAR 的字段引用。原版 `Level` 按 `List` 添加、合并、遍历并即时删除，`ServerLevel` 用大小和遍历输出诊断。Lithium 对 ticker 的相关注入针对区块侧 Map、区块判定和休眠过滤。C2ME 对区块判定和注册时机的相关路径使用主线程完成晋升。ServerCore 统计以 `Iterable` 读活跃列表，TIS 用 `List` 做有序流遍历与重排。 [Minecraft 26.3 发布 JAR](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-3) [Lithium](https://github.com/CaffeineMC/lithium/blob/mc26.3-0.26.3/common/src/main/java/net/caffeinemc/mods/lithium/mixin/world/block_entity_ticking/chunk_tickable/LevelMixin.java) [C2ME](https://github.com/RelativityMC/C2ME-fabric/blob/9ce74c82/c2me-rewrites-chunk-system/src/main/java/com/ishland/c2me/rewrites/chunksystem/common/statuses/ServerAccessible.java) [ServerCore](https://github.com/Wesley1808/ServerCore/blob/2a51347352a083578e29cbce782d481958d8c046/common/src/main/java/me/wesley1808/servercore/common/utils/statistics/Statistics.java) [TIS Addition](https://github.com/TISUnion/Carpet-TIS-Addition/blob/v1.83.3/src/main/java/carpettisaddition/commands/manipulate/container/controller/AbstractEntityListController.java)
+- 用 Mixin 导出并比较变换后的 `Level.class`。排除常量池索引和 Mixin 自动编号后，`tickBlockEntities()` 的指令、分支目标和符号调用与同模组栈的无 ROE 基线一致。导出的构造器在服务端安装了 `BlockEntityTickerList`。
+
+## 逐刻对照与数据边界
+
+隔离服探针逐刻记录 B36 坐标、移动方向、完成度、携带方块、实际活塞 tick、`handleNeighborChanged` 调用顺序、区域内方块状态摘要，以及 TNT 的点燃、位置、速度、引信和爆炸。比较脚本排除墙钟与计时值，直接比较每刻快照和有序事件。探针对点燃和爆炸入口固定随机种子以复现相同输入。生产 JAR 的列表与生命周期代码不调用游戏随机源。
+
+| 场景 | 每组快照 | 每组有序事件 | 结果 |
+| --- | ---: | ---: | --- |
+| 活塞推进、回拉、冻结与 TNT | 130 | 294 | 两次基线、关闭、开启和热切换组一致 |
+| 实际 TNT 复制装置 | 245 | 1,550 | 同五组一致，每组两次点燃、两次爆炸，结束时源 TNT 保留 |
+| 活动状态保存前 | 32 | 151 | 基线、开启和热切换组一致，结束时有两个 B36 和一枚已点燃 TNT |
+| 正常保存并重启后 | 125 | 100 | 同三组一致，B36 从读档状态继续落地，已点燃 TNT 继续倒计时并爆炸 |
+
+热切换组在活跃列表非空且 pending 含有条目的刻检查了两个列表的数据。两张列表的对象引用、各位置 ticker 引用和已有迭代器均与切换前一致。普通夹具还在冻结期间切换。`setDefault` 独立验证写入 `carpet-roe.conf`，保存后重启仍显示 `true`。原始快照、有序事件及热切换与持久化的关键日志见 [验证数据](verification/evidence)。[TNT 复制夹具原型](https://juxmc.ru/wiki/redstone/tnt-duper/)
+
+## 本地性能
+
+同一 Fabric 模组栈中，普通场景的三组均约 0.019 MSPT。每刻删除 8,192 个合成 ticker 的场景中，规则开启后平均从 0.8779 降至 0.0743 MSPT，P95 从 0.9341 降至 0.1086 ms。独立 Java 模型、JFR 抽样和 GC 窗口详见 [性能记录](verification/PERFORMANCE.md)。
+
+## 仍待验证
+
+没有找到可确认的 ROE 世吞开机前离线存档。本地夹具验证的范围是活塞推进与回拉、邻居通知、TNT 复制及爆炸、以及活动 B36 和 TNT 的保存重启。ROE 世吞实际运行和折返的逐刻验收、Apple M6 上的生产负载性能仍待验证。线上 ROE Mirror 和 Survival 未访问。

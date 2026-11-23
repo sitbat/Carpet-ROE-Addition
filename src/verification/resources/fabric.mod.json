@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "carpet-roe-verification",
+  "version": "0.1.0",
+  "name": "Carpet ROE Verification",
+  "environment": "server",
+  "mixins": ["carpet-roe-verification.mixins.json"],
+  "depends": {"minecraft": "26.3", "fabricloader": ">=0.20.1"}
+}

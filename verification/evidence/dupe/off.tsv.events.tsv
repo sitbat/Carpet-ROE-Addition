@@ -1,0 +1,1550 @@
+1	neighbor	135, -44, 135	minecraft:stone_button	null	false
+1	neighbor	137, -44, 135	minecraft:stone_button	null	false
+1	neighbor	136, -45, 135	minecraft:stone_button	null	false
+1	neighbor	136, -43, 135	minecraft:stone_button	null	false
+1	neighbor	136, -44, 134	minecraft:stone_button	null	false
+1	neighbor	136, -44, 136	minecraft:stone_button	null	false
+1	block	136, -44, 135	Block{minecraft:stone_button}[face=wall,facing=east,powered=true]
+1	neighbor	135, -44, 135	minecraft:stone_button	null	false
+1	neighbor	137, -44, 135	minecraft:stone_button	null	false
+1	neighbor	136, -45, 135	minecraft:stone_button	null	false
+1	neighbor	136, -43, 135	minecraft:stone_button	null	false
+1	neighbor	136, -44, 134	minecraft:stone_button	null	false
+1	neighbor	136, -44, 136	minecraft:stone_button	null	false
+1	neighbor	134, -44, 135	minecraft:stone_button	null	false
+1	neighbor	136, -44, 135	minecraft:stone_button	null	false
+1	neighbor	135, -45, 135	minecraft:stone_button	null	false
+1	neighbor	135, -43, 135	minecraft:stone_button	null	false
+1	neighbor	135, -44, 134	minecraft:stone_button	null	false
+1	neighbor	135, -44, 136	minecraft:stone_button	null	false
+1	block	133, -43, 135	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	130, -42, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	133, -43, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	130, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	131, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	132, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	133, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	132, -44, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	133, -44, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	132, -44, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	132, -44, 135	Block{minecraft:moving_piston}[facing=west,type=normal]
+1	block	133, -44, 135	Block{minecraft:moving_piston}[facing=west,type=sticky]
+1	block	131, -42, 134	Block{minecraft:air}
+1	block	133, -44, 134	Block{minecraft:air}
+1	block	134, -43, 134	Block{minecraft:air}
+1	block	134, -43, 136	Block{minecraft:air}
+1	block	134, -43, 135	Block{minecraft:air}
+1	block	134, -44, 136	Block{minecraft:air}
+1	neighbor	133, -43, 135	minecraft:red_carpet	null	false
+1	neighbor	135, -43, 135	minecraft:red_carpet	null	false
+1	neighbor	134, -44, 135	minecraft:red_carpet	null	false
+1	neighbor	134, -42, 135	minecraft:red_carpet	null	false
+1	neighbor	134, -43, 134	minecraft:red_carpet	null	false
+1	neighbor	134, -43, 136	minecraft:red_carpet	null	false
+1	neighbor	130, -42, 134	minecraft:redstone_block	null	false
+1	neighbor	132, -42, 134	minecraft:redstone_block	null	false
+1	neighbor	131, -43, 134	minecraft:redstone_block	null	false
+1	neighbor	131, -41, 134	minecraft:redstone_block	null	false
+1	neighbor	131, -42, 133	minecraft:redstone_block	null	false
+1	neighbor	131, -42, 135	minecraft:redstone_block	null	false
+1	neighbor	133, -43, 136	minecraft:slime_block	null	false
+1	neighbor	135, -43, 136	minecraft:slime_block	null	false
+1	neighbor	134, -44, 136	minecraft:slime_block	null	false
+1	neighbor	134, -42, 136	minecraft:slime_block	null	false
+1	neighbor	134, -43, 135	minecraft:slime_block	null	false
+1	neighbor	134, -43, 137	minecraft:slime_block	null	false
+1	neighbor	130, -43, 134	minecraft:slime_block	null	false
+1	neighbor	132, -43, 134	minecraft:slime_block	null	false
+1	neighbor	131, -44, 134	minecraft:slime_block	null	false
+1	neighbor	131, -42, 134	minecraft:slime_block	null	false
+1	neighbor	131, -43, 133	minecraft:slime_block	null	false
+1	neighbor	131, -43, 135	minecraft:slime_block	null	false
+1	neighbor	131, -43, 134	minecraft:slime_block	null	false
+1	neighbor	133, -43, 134	minecraft:slime_block	null	false
+1	neighbor	132, -44, 134	minecraft:slime_block	null	false
+1	neighbor	132, -42, 134	minecraft:slime_block	null	false
+1	neighbor	132, -43, 133	minecraft:slime_block	null	false
+1	neighbor	132, -43, 135	minecraft:slime_block	null	false
+1	neighbor	132, -43, 134	minecraft:slime_block	null	false
+1	neighbor	134, -43, 134	minecraft:slime_block	null	false
+1	neighbor	133, -44, 134	minecraft:slime_block	null	false
+1	neighbor	133, -42, 134	minecraft:slime_block	null	false
+1	neighbor	133, -43, 133	minecraft:slime_block	null	false
+1	neighbor	133, -43, 135	minecraft:slime_block	null	false
+1	neighbor	133, -43, 134	minecraft:tnt	null	false
+1	neighbor	135, -43, 134	minecraft:tnt	null	false
+1	neighbor	134, -44, 134	minecraft:tnt	null	false
+1	neighbor	134, -42, 134	minecraft:tnt	null	false
+1	neighbor	134, -43, 133	minecraft:tnt	null	false
+1	neighbor	134, -43, 135	minecraft:tnt	null	false
+1	neighbor	132, -44, 136	minecraft:slime_block	null	false
+1	neighbor	134, -44, 136	minecraft:slime_block	null	false
+1	neighbor	133, -45, 136	minecraft:slime_block	null	false
+1	neighbor	133, -43, 136	minecraft:slime_block	null	false
+1	neighbor	133, -44, 135	minecraft:slime_block	null	false
+1	neighbor	133, -44, 137	minecraft:slime_block	null	false
+1	neighbor	133, -44, 136	minecraft:slime_block	null	false
+1	neighbor	135, -44, 136	minecraft:slime_block	null	false
+1	neighbor	134, -45, 136	minecraft:slime_block	null	false
+1	neighbor	134, -43, 136	minecraft:slime_block	null	false
+1	neighbor	134, -44, 135	minecraft:slime_block	null	false
+1	neighbor	134, -44, 137	minecraft:slime_block	null	false
+1	neighbor	132, -44, 134	minecraft:slime_block	null	false
+1	neighbor	134, -44, 134	minecraft:slime_block	null	false
+1	neighbor	133, -45, 134	minecraft:slime_block	null	false
+1	neighbor	133, -43, 134	minecraft:slime_block	null	false
+1	neighbor	133, -44, 133	minecraft:slime_block	null	false
+1	neighbor	133, -44, 135	minecraft:slime_block	null	false
+1	neighbor	132, -44, 135	minecraft:slime_block	null	false
+1	neighbor	134, -44, 135	minecraft:slime_block	null	false
+1	neighbor	133, -45, 135	minecraft:slime_block	null	false
+1	neighbor	133, -43, 135	minecraft:slime_block	null	false
+1	neighbor	133, -44, 134	minecraft:slime_block	null	false
+1	neighbor	133, -44, 136	minecraft:slime_block	null	false
+1	neighbor	132, -44, 135	minecraft:piston_head	null	false
+1	neighbor	134, -44, 135	minecraft:piston_head	null	false
+1	neighbor	133, -45, 135	minecraft:piston_head	null	false
+1	neighbor	133, -43, 135	minecraft:piston_head	null	false
+1	neighbor	133, -44, 134	minecraft:piston_head	null	false
+1	neighbor	133, -44, 136	minecraft:piston_head	null	false
+1	neighbor	133, -44, 135	minecraft:sticky_piston	null	false
+1	neighbor	135, -44, 135	minecraft:sticky_piston	null	false
+1	neighbor	134, -45, 135	minecraft:sticky_piston	null	false
+1	neighbor	134, -43, 135	minecraft:sticky_piston	null	false
+1	neighbor	134, -44, 134	minecraft:sticky_piston	null	false
+1	neighbor	134, -44, 136	minecraft:sticky_piston	null	false
+1	block	134, -44, 135	Block{minecraft:sticky_piston}[extended=true,facing=west]
+1	piston	133, -43, 135	west,true,false,0.0,0.0,Block{minecraft:red_carpet}
+1	piston	130, -42, 134	west,true,false,0.0,0.0,Block{minecraft:redstone_block}
+1	piston	133, -43, 136	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+1	piston	130, -43, 134	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+1	piston	131, -43, 134	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+1	piston	132, -43, 134	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+1	piston	133, -43, 134	west,true,false,0.0,0.0,Block{minecraft:tnt}[unstable=false]
+1	piston	132, -44, 136	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+1	piston	133, -44, 136	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+1	piston	132, -44, 134	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+1	piston	132, -44, 135	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+1	piston	133, -44, 135	west,true,true,0.0,0.0,Block{minecraft:piston_head}[facing=west,short=false,type=sticky]
+2	piston	133, -43, 135	west,true,false,0.0,0.5,Block{minecraft:red_carpet}
+2	piston	130, -42, 134	west,true,false,0.0,0.5,Block{minecraft:redstone_block}
+2	piston	133, -43, 136	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+2	piston	130, -43, 134	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+2	piston	131, -43, 134	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+2	piston	132, -43, 134	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+2	piston	133, -43, 134	west,true,false,0.0,0.5,Block{minecraft:tnt}[unstable=false]
+2	piston	132, -44, 136	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+2	piston	133, -44, 136	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+2	piston	132, -44, 134	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+2	piston	132, -44, 135	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+2	piston	133, -44, 135	west,true,true,0.0,0.5,Block{minecraft:piston_head}[facing=west,short=false,type=sticky]
+3	piston	133, -43, 135	west,true,false,0.5,1.0,Block{minecraft:red_carpet}
+3	neighbor	132, -43, 135	minecraft:moving_piston	null	false
+3	neighbor	134, -43, 135	minecraft:moving_piston	null	false
+3	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+3	neighbor	133, -42, 135	minecraft:moving_piston	null	false
+3	neighbor	133, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	133, -43, 136	minecraft:moving_piston	null	false
+3	block	133, -43, 135	Block{minecraft:red_carpet}
+3	neighbor	133, -43, 135	minecraft:red_carpet	null	false
+3	piston	130, -42, 134	west,true,false,0.5,1.0,Block{minecraft:redstone_block}
+3	neighbor	129, -42, 134	minecraft:moving_piston	null	false
+3	neighbor	131, -42, 134	minecraft:moving_piston	null	false
+3	neighbor	130, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	130, -41, 134	minecraft:moving_piston	null	false
+3	neighbor	130, -42, 133	minecraft:moving_piston	null	false
+3	neighbor	130, -42, 135	minecraft:moving_piston	null	false
+3	block	130, -42, 134	Block{minecraft:redstone_block}
+3	neighbor	130, -42, 134	minecraft:redstone_block	null	false
+3	piston	133, -43, 136	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+3	neighbor	132, -43, 136	minecraft:moving_piston	null	false
+3	neighbor	134, -43, 136	minecraft:moving_piston	null	false
+3	neighbor	133, -44, 136	minecraft:moving_piston	null	false
+3	neighbor	133, -42, 136	minecraft:moving_piston	null	false
+3	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+3	neighbor	133, -43, 137	minecraft:moving_piston	null	false
+3	block	133, -43, 136	Block{minecraft:slime_block}
+3	neighbor	133, -43, 136	minecraft:slime_block	null	false
+3	piston	130, -43, 134	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+3	neighbor	129, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	131, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	130, -44, 134	minecraft:moving_piston	null	false
+3	neighbor	130, -42, 134	minecraft:moving_piston	null	false
+3	neighbor	130, -43, 133	minecraft:moving_piston	null	false
+3	neighbor	130, -43, 135	minecraft:moving_piston	null	false
+3	block	130, -43, 134	Block{minecraft:slime_block}
+3	neighbor	130, -43, 134	minecraft:slime_block	null	false
+3	piston	131, -43, 134	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+3	neighbor	130, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	132, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	131, -44, 134	minecraft:moving_piston	null	false
+3	neighbor	131, -42, 134	minecraft:moving_piston	null	false
+3	neighbor	131, -43, 133	minecraft:moving_piston	null	false
+3	neighbor	131, -43, 135	minecraft:moving_piston	null	false
+3	block	131, -43, 134	Block{minecraft:slime_block}
+3	neighbor	131, -43, 134	minecraft:slime_block	null	false
+3	piston	132, -43, 134	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+3	neighbor	131, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	133, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	132, -44, 134	minecraft:moving_piston	null	false
+3	neighbor	132, -42, 134	minecraft:moving_piston	null	false
+3	neighbor	132, -43, 133	minecraft:moving_piston	null	false
+3	neighbor	132, -43, 135	minecraft:moving_piston	null	false
+3	block	132, -43, 134	Block{minecraft:slime_block}
+3	neighbor	132, -43, 134	minecraft:slime_block	null	false
+3	piston	133, -43, 134	west,true,false,0.5,1.0,Block{minecraft:tnt}[unstable=false]
+3	neighbor	132, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	134, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	133, -44, 134	minecraft:moving_piston	null	false
+3	neighbor	133, -42, 134	minecraft:moving_piston	null	false
+3	neighbor	133, -43, 133	minecraft:moving_piston	null	false
+3	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+3	block	133, -43, 134	Block{minecraft:tnt}[unstable=false]
+3	neighbor	133, -43, 134	minecraft:tnt	null	false
+3	piston	132, -44, 136	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+3	neighbor	131, -44, 136	minecraft:moving_piston	null	false
+3	neighbor	133, -44, 136	minecraft:moving_piston	null	false
+3	neighbor	132, -45, 136	minecraft:moving_piston	null	false
+3	neighbor	132, -43, 136	minecraft:moving_piston	null	false
+3	neighbor	132, -44, 135	minecraft:moving_piston	null	false
+3	neighbor	132, -44, 137	minecraft:moving_piston	null	false
+3	block	132, -44, 136	Block{minecraft:slime_block}
+3	neighbor	132, -44, 136	minecraft:slime_block	null	false
+3	piston	133, -44, 136	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+3	neighbor	132, -44, 136	minecraft:moving_piston	null	false
+3	neighbor	134, -44, 136	minecraft:moving_piston	null	false
+3	neighbor	133, -45, 136	minecraft:moving_piston	null	false
+3	neighbor	133, -43, 136	minecraft:moving_piston	null	false
+3	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+3	neighbor	133, -44, 137	minecraft:moving_piston	null	false
+3	block	133, -44, 136	Block{minecraft:slime_block}
+3	neighbor	133, -44, 136	minecraft:slime_block	null	false
+3	piston	132, -44, 134	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+3	neighbor	131, -44, 134	minecraft:moving_piston	null	false
+3	neighbor	133, -44, 134	minecraft:moving_piston	null	false
+3	neighbor	132, -45, 134	minecraft:moving_piston	null	false
+3	neighbor	132, -43, 134	minecraft:moving_piston	null	false
+3	neighbor	132, -44, 133	minecraft:moving_piston	null	false
+3	neighbor	132, -44, 135	minecraft:moving_piston	null	false
+3	block	132, -44, 134	Block{minecraft:slime_block}
+3	neighbor	132, -44, 134	minecraft:slime_block	null	false
+3	piston	132, -44, 135	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+3	neighbor	131, -44, 135	minecraft:moving_piston	null	false
+3	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+3	neighbor	132, -45, 135	minecraft:moving_piston	null	false
+3	neighbor	132, -43, 135	minecraft:moving_piston	null	false
+3	neighbor	132, -44, 134	minecraft:moving_piston	null	false
+3	neighbor	132, -44, 136	minecraft:moving_piston	null	false
+3	block	132, -44, 135	Block{minecraft:slime_block}
+3	neighbor	132, -44, 135	minecraft:slime_block	null	false
+3	piston	133, -44, 135	west,true,true,0.5,1.0,Block{minecraft:piston_head}[facing=west,short=false,type=sticky]
+3	neighbor	132, -44, 135	minecraft:moving_piston	null	false
+3	neighbor	134, -44, 135	minecraft:moving_piston	null	false
+3	neighbor	133, -45, 135	minecraft:moving_piston	null	false
+3	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+3	neighbor	133, -44, 134	minecraft:moving_piston	null	false
+3	neighbor	133, -44, 136	minecraft:moving_piston	null	false
+3	block	133, -44, 135	Block{minecraft:piston_head}[facing=west,short=false,type=sticky]
+3	neighbor	133, -44, 135	minecraft:piston_head	null	false
+3	neighbor	134, -44, 135	minecraft:piston_head	null	false
+4	block	134, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+4	block	133, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+4	block	132, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+4	block	134, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+4	block	133, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+4	block	132, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+4	block	131, -41, 134	Block{minecraft:moving_piston}[facing=east,type=sticky]
+4	block	131, -40, 134	Block{minecraft:air}
+4	neighbor	132, -40, 134	minecraft:slime_block	null	false
+4	neighbor	134, -40, 134	minecraft:slime_block	null	false
+4	neighbor	133, -41, 134	minecraft:slime_block	null	false
+4	neighbor	133, -39, 134	minecraft:slime_block	null	false
+4	neighbor	133, -40, 133	minecraft:slime_block	null	false
+4	neighbor	133, -40, 135	minecraft:slime_block	null	false
+4	neighbor	131, -40, 134	minecraft:slime_block	null	false
+4	neighbor	133, -40, 134	minecraft:slime_block	null	false
+4	neighbor	132, -41, 134	minecraft:slime_block	null	false
+4	neighbor	132, -39, 134	minecraft:slime_block	null	false
+4	neighbor	132, -40, 133	minecraft:slime_block	null	false
+4	neighbor	132, -40, 135	minecraft:slime_block	null	false
+4	neighbor	130, -40, 134	minecraft:slime_block	null	false
+4	neighbor	132, -40, 134	minecraft:slime_block	null	false
+4	neighbor	131, -41, 134	minecraft:slime_block	null	false
+4	neighbor	131, -39, 134	minecraft:slime_block	null	false
+4	neighbor	131, -40, 133	minecraft:slime_block	null	false
+4	neighbor	131, -40, 135	minecraft:slime_block	null	false
+4	neighbor	132, -41, 134	minecraft:slime_block	null	false
+4	neighbor	134, -41, 134	minecraft:slime_block	null	false
+4	neighbor	133, -42, 134	minecraft:slime_block	null	false
+4	neighbor	133, -40, 134	minecraft:slime_block	null	false
+4	neighbor	133, -41, 133	minecraft:slime_block	null	false
+4	neighbor	133, -41, 135	minecraft:slime_block	null	false
+4	neighbor	131, -41, 134	minecraft:detector_rail	null	false
+4	neighbor	133, -41, 134	minecraft:detector_rail	null	false
+4	neighbor	132, -42, 134	minecraft:detector_rail	null	false
+4	neighbor	132, -40, 134	minecraft:detector_rail	null	false
+4	neighbor	132, -41, 133	minecraft:detector_rail	null	false
+4	neighbor	132, -41, 135	minecraft:detector_rail	null	false
+4	neighbor	130, -41, 134	minecraft:slime_block	null	false
+4	neighbor	132, -41, 134	minecraft:slime_block	null	false
+4	neighbor	131, -42, 134	minecraft:slime_block	null	false
+4	neighbor	131, -40, 134	minecraft:slime_block	null	false
+4	neighbor	131, -41, 133	minecraft:slime_block	null	false
+4	neighbor	131, -41, 135	minecraft:slime_block	null	false
+4	neighbor	130, -41, 134	minecraft:piston_head	null	false
+4	neighbor	132, -41, 134	minecraft:piston_head	null	false
+4	neighbor	131, -42, 134	minecraft:piston_head	null	false
+4	neighbor	131, -40, 134	minecraft:piston_head	null	false
+4	neighbor	131, -41, 133	minecraft:piston_head	null	false
+4	neighbor	131, -41, 135	minecraft:piston_head	null	false
+4	neighbor	129, -41, 134	minecraft:sticky_piston	null	false
+4	neighbor	131, -41, 134	minecraft:sticky_piston	null	false
+4	neighbor	130, -42, 134	minecraft:sticky_piston	null	false
+4	neighbor	130, -40, 134	minecraft:sticky_piston	null	false
+4	neighbor	130, -41, 133	minecraft:sticky_piston	null	false
+4	neighbor	130, -41, 135	minecraft:sticky_piston	null	false
+4	block	130, -41, 134	Block{minecraft:sticky_piston}[extended=true,facing=east]
+4	piston	134, -40, 134	east,true,false,0.0,0.0,Block{minecraft:slime_block}
+4	piston	133, -40, 134	east,true,false,0.0,0.0,Block{minecraft:slime_block}
+4	piston	132, -40, 134	east,true,false,0.0,0.0,Block{minecraft:slime_block}
+4	piston	134, -41, 134	east,true,false,0.0,0.0,Block{minecraft:slime_block}
+4	piston	133, -41, 134	east,true,false,0.0,0.0,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+4	piston	132, -41, 134	east,true,false,0.0,0.0,Block{minecraft:slime_block}
+4	piston	131, -41, 134	east,true,true,0.0,0.0,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+5	piston	134, -40, 134	east,true,false,0.0,0.5,Block{minecraft:slime_block}
+5	piston	133, -40, 134	east,true,false,0.0,0.5,Block{minecraft:slime_block}
+5	piston	132, -40, 134	east,true,false,0.0,0.5,Block{minecraft:slime_block}
+5	piston	134, -41, 134	east,true,false,0.0,0.5,Block{minecraft:slime_block}
+5	piston	133, -41, 134	east,true,false,0.0,0.5,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+5	piston	132, -41, 134	east,true,false,0.0,0.5,Block{minecraft:slime_block}
+5	piston	131, -41, 134	east,true,true,0.0,0.5,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+6	piston	134, -40, 134	east,true,false,0.5,1.0,Block{minecraft:slime_block}
+6	neighbor	133, -40, 134	minecraft:moving_piston	null	false
+6	neighbor	135, -40, 134	minecraft:moving_piston	null	false
+6	neighbor	134, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	134, -39, 134	minecraft:moving_piston	null	false
+6	neighbor	134, -40, 133	minecraft:moving_piston	null	false
+6	neighbor	134, -40, 135	minecraft:moving_piston	null	false
+6	block	134, -40, 134	Block{minecraft:slime_block}
+6	neighbor	134, -40, 134	minecraft:slime_block	null	false
+6	piston	133, -40, 134	east,true,false,0.5,1.0,Block{minecraft:slime_block}
+6	neighbor	132, -40, 134	minecraft:moving_piston	null	false
+6	neighbor	134, -40, 134	minecraft:moving_piston	null	false
+6	neighbor	133, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	133, -39, 134	minecraft:moving_piston	null	false
+6	neighbor	133, -40, 133	minecraft:moving_piston	null	false
+6	neighbor	133, -40, 135	minecraft:moving_piston	null	false
+6	block	133, -40, 134	Block{minecraft:slime_block}
+6	neighbor	133, -40, 134	minecraft:slime_block	null	false
+6	piston	132, -40, 134	east,true,false,0.5,1.0,Block{minecraft:slime_block}
+6	neighbor	131, -40, 134	minecraft:moving_piston	null	false
+6	neighbor	133, -40, 134	minecraft:moving_piston	null	false
+6	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	132, -39, 134	minecraft:moving_piston	null	false
+6	neighbor	132, -40, 133	minecraft:moving_piston	null	false
+6	neighbor	132, -40, 135	minecraft:moving_piston	null	false
+6	block	132, -40, 134	Block{minecraft:slime_block}
+6	neighbor	132, -40, 134	minecraft:slime_block	null	false
+6	piston	134, -41, 134	east,true,false,0.5,1.0,Block{minecraft:slime_block}
+6	neighbor	133, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	135, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	134, -42, 134	minecraft:moving_piston	null	false
+6	neighbor	134, -40, 134	minecraft:moving_piston	null	false
+6	neighbor	134, -41, 133	minecraft:moving_piston	null	false
+6	neighbor	134, -41, 135	minecraft:moving_piston	null	false
+6	block	134, -41, 134	Block{minecraft:slime_block}
+6	neighbor	134, -41, 134	minecraft:slime_block	null	false
+6	piston	133, -41, 134	east,true,false,0.5,1.0,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+6	neighbor	133, -41, 134	minecraft:detector_rail	null	true
+6	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	134, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	133, -42, 134	minecraft:moving_piston	null	false
+6	neighbor	133, -40, 134	minecraft:moving_piston	null	false
+6	neighbor	133, -41, 133	minecraft:moving_piston	null	false
+6	neighbor	133, -41, 135	minecraft:moving_piston	null	false
+6	block	133, -41, 134	Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+6	neighbor	133, -41, 134	minecraft:detector_rail	null	false
+6	piston	132, -41, 134	east,true,false,0.5,1.0,Block{minecraft:slime_block}
+6	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	133, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	132, -42, 134	minecraft:moving_piston	null	false
+6	neighbor	132, -40, 134	minecraft:moving_piston	null	false
+6	neighbor	132, -41, 133	minecraft:moving_piston	null	false
+6	neighbor	132, -41, 135	minecraft:moving_piston	null	false
+6	block	132, -41, 134	Block{minecraft:slime_block}
+6	neighbor	132, -41, 134	minecraft:slime_block	null	false
+6	piston	131, -41, 134	east,true,true,0.5,1.0,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+6	neighbor	130, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+6	neighbor	131, -42, 134	minecraft:moving_piston	null	false
+6	neighbor	131, -40, 134	minecraft:moving_piston	null	false
+6	neighbor	131, -41, 133	minecraft:moving_piston	null	false
+6	neighbor	131, -41, 135	minecraft:moving_piston	null	false
+6	block	131, -41, 134	Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+6	neighbor	131, -41, 134	minecraft:piston_head	null	false
+6	neighbor	130, -41, 134	minecraft:piston_head	null	false
+20	neighbor	135, -44, 135	minecraft:stone_button	null	false
+20	neighbor	137, -44, 135	minecraft:stone_button	null	false
+20	neighbor	136, -45, 135	minecraft:stone_button	null	false
+20	neighbor	136, -43, 135	minecraft:stone_button	null	false
+20	neighbor	136, -44, 134	minecraft:stone_button	null	false
+20	neighbor	136, -44, 136	minecraft:stone_button	null	false
+20	block	136, -44, 135	Block{minecraft:stone_button}[face=wall,facing=east,powered=false]
+20	neighbor	135, -44, 135	minecraft:stone_button	null	false
+20	neighbor	137, -44, 135	minecraft:stone_button	null	false
+20	neighbor	136, -45, 135	minecraft:stone_button	null	false
+20	neighbor	136, -43, 135	minecraft:stone_button	null	false
+20	neighbor	136, -44, 134	minecraft:stone_button	null	false
+20	neighbor	136, -44, 136	minecraft:stone_button	null	false
+20	neighbor	134, -44, 135	minecraft:stone_button	null	false
+20	neighbor	136, -44, 135	minecraft:stone_button	null	false
+20	neighbor	135, -45, 135	minecraft:stone_button	null	false
+20	neighbor	135, -43, 135	minecraft:stone_button	null	false
+20	neighbor	135, -44, 134	minecraft:stone_button	null	false
+20	neighbor	135, -44, 136	minecraft:stone_button	null	false
+20	block	134, -44, 135	Block{minecraft:moving_piston}[facing=west,type=sticky]
+20	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+20	neighbor	134, -44, 135	minecraft:moving_piston	null	false
+20	neighbor	135, -44, 135	minecraft:moving_piston	null	false
+20	neighbor	134, -45, 135	minecraft:moving_piston	null	false
+20	neighbor	134, -43, 135	minecraft:moving_piston	null	false
+20	neighbor	134, -44, 134	minecraft:moving_piston	null	false
+20	neighbor	134, -44, 136	minecraft:moving_piston	null	false
+20	block	133, -44, 135	Block{minecraft:air}
+20	block	133, -43, 135	Block{minecraft:air}
+20	neighbor	132, -43, 135	minecraft:red_carpet	null	false
+20	neighbor	134, -43, 135	minecraft:red_carpet	null	false
+20	neighbor	133, -44, 135	minecraft:red_carpet	null	false
+20	neighbor	133, -42, 135	minecraft:red_carpet	null	false
+20	neighbor	133, -43, 134	minecraft:red_carpet	null	false
+20	tnt_spawn	80,(133.5, -43.0, 134.5),(0.017675671540861262, 0.20000000298023224, 0.009357918335804565)
+20	block	133, -43, 134	Block{minecraft:air}
+20	neighbor	132, -43, 134	minecraft:tnt	null	false
+20	neighbor	134, -43, 134	minecraft:tnt	null	false
+20	neighbor	133, -44, 134	minecraft:tnt	null	false
+20	neighbor	133, -42, 134	minecraft:tnt	null	false
+20	neighbor	133, -43, 133	minecraft:tnt	null	false
+20	neighbor	133, -43, 135	minecraft:tnt	null	false
+20	neighbor	133, -43, 136	minecraft:red_carpet	null	false
+20	block	134, -43, 135	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	131, -42, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	134, -43, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	134, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	133, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	132, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	131, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	134, -44, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	133, -44, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	133, -44, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	133, -44, 135	Block{minecraft:moving_piston}[facing=west,type=normal]
+20	block	130, -43, 134	Block{minecraft:air}
+20	block	130, -42, 134	Block{minecraft:air}
+20	block	132, -44, 135	Block{minecraft:air}
+20	block	132, -44, 134	Block{minecraft:air}
+20	block	132, -44, 136	Block{minecraft:air}
+20	block	133, -43, 136	Block{minecraft:air}
+20	neighbor	132, -43, 135	minecraft:red_carpet	null	false
+20	neighbor	134, -43, 135	minecraft:red_carpet	null	false
+20	neighbor	133, -44, 135	minecraft:red_carpet	null	false
+20	neighbor	133, -42, 135	minecraft:red_carpet	null	false
+20	neighbor	133, -43, 134	minecraft:red_carpet	null	false
+20	neighbor	133, -43, 136	minecraft:red_carpet	null	false
+20	neighbor	129, -42, 134	minecraft:redstone_block	null	false
+20	neighbor	131, -42, 134	minecraft:redstone_block	null	false
+20	neighbor	130, -43, 134	minecraft:redstone_block	null	false
+20	neighbor	130, -41, 134	minecraft:redstone_block	null	false
+20	neighbor	130, -42, 133	minecraft:redstone_block	null	false
+20	neighbor	130, -42, 135	minecraft:redstone_block	null	false
+20	neighbor	132, -43, 136	minecraft:slime_block	null	false
+20	neighbor	134, -43, 136	minecraft:slime_block	null	false
+20	neighbor	133, -44, 136	minecraft:slime_block	null	false
+20	neighbor	133, -42, 136	minecraft:slime_block	null	false
+20	neighbor	133, -43, 135	minecraft:slime_block	null	false
+20	neighbor	133, -43, 137	minecraft:slime_block	null	false
+20	neighbor	132, -43, 134	minecraft:air	null	false
+20	neighbor	134, -43, 134	minecraft:air	null	false
+20	neighbor	133, -44, 134	minecraft:air	null	false
+20	neighbor	133, -42, 134	minecraft:air	null	false
+20	neighbor	133, -43, 133	minecraft:air	null	false
+20	neighbor	133, -43, 135	minecraft:air	null	false
+20	neighbor	131, -43, 134	minecraft:slime_block	null	false
+20	neighbor	133, -43, 134	minecraft:slime_block	null	false
+20	neighbor	132, -44, 134	minecraft:slime_block	null	false
+20	neighbor	132, -42, 134	minecraft:slime_block	null	false
+20	neighbor	132, -43, 133	minecraft:slime_block	null	false
+20	neighbor	132, -43, 135	minecraft:slime_block	null	false
+20	neighbor	130, -43, 134	minecraft:slime_block	null	false
+20	neighbor	132, -43, 134	minecraft:slime_block	null	false
+20	neighbor	131, -44, 134	minecraft:slime_block	null	false
+20	neighbor	131, -42, 134	minecraft:slime_block	null	false
+20	neighbor	131, -43, 133	minecraft:slime_block	null	false
+20	neighbor	131, -43, 135	minecraft:slime_block	null	false
+20	neighbor	129, -43, 134	minecraft:slime_block	null	false
+20	neighbor	131, -43, 134	minecraft:slime_block	null	false
+20	neighbor	130, -44, 134	minecraft:slime_block	null	false
+20	neighbor	130, -42, 134	minecraft:slime_block	null	false
+20	neighbor	130, -43, 133	minecraft:slime_block	null	false
+20	neighbor	130, -43, 135	minecraft:slime_block	null	false
+20	neighbor	132, -44, 136	minecraft:slime_block	null	false
+20	neighbor	134, -44, 136	minecraft:slime_block	null	false
+20	neighbor	133, -45, 136	minecraft:slime_block	null	false
+20	neighbor	133, -43, 136	minecraft:slime_block	null	false
+20	neighbor	133, -44, 135	minecraft:slime_block	null	false
+20	neighbor	133, -44, 137	minecraft:slime_block	null	false
+20	neighbor	131, -44, 136	minecraft:slime_block	null	false
+20	neighbor	133, -44, 136	minecraft:slime_block	null	false
+20	neighbor	132, -45, 136	minecraft:slime_block	null	false
+20	neighbor	132, -43, 136	minecraft:slime_block	null	false
+20	neighbor	132, -44, 135	minecraft:slime_block	null	false
+20	neighbor	132, -44, 137	minecraft:slime_block	null	false
+20	neighbor	131, -44, 134	minecraft:slime_block	null	false
+20	neighbor	133, -44, 134	minecraft:slime_block	null	false
+20	neighbor	132, -45, 134	minecraft:slime_block	null	false
+20	neighbor	132, -43, 134	minecraft:slime_block	null	false
+20	neighbor	132, -44, 133	minecraft:slime_block	null	false
+20	neighbor	132, -44, 135	minecraft:slime_block	null	false
+20	neighbor	131, -44, 135	minecraft:slime_block	null	false
+20	neighbor	133, -44, 135	minecraft:slime_block	null	false
+20	neighbor	132, -45, 135	minecraft:slime_block	null	false
+20	neighbor	132, -43, 135	minecraft:slime_block	null	false
+20	neighbor	132, -44, 134	minecraft:slime_block	null	false
+20	neighbor	132, -44, 136	minecraft:slime_block	null	false
+20	block	130, -41, 134	Block{minecraft:moving_piston}[facing=east,type=sticky]
+20	neighbor	129, -41, 134	minecraft:moving_piston	null	false
+20	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+20	neighbor	130, -41, 134	minecraft:moving_piston	null	false
+20	neighbor	130, -42, 134	minecraft:moving_piston	null	false
+20	neighbor	130, -40, 134	minecraft:moving_piston	null	false
+20	neighbor	130, -41, 133	minecraft:moving_piston	null	false
+20	neighbor	130, -41, 135	minecraft:moving_piston	null	false
+20	block	131, -41, 134	Block{minecraft:air}
+20	block	131, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+20	block	132, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+20	block	133, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+20	block	131, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+20	block	132, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+20	block	133, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+20	block	134, -41, 134	Block{minecraft:air}
+20	block	134, -40, 134	Block{minecraft:air}
+20	neighbor	131, -40, 134	minecraft:slime_block	null	false
+20	neighbor	133, -40, 134	minecraft:slime_block	null	false
+20	neighbor	132, -41, 134	minecraft:slime_block	null	false
+20	neighbor	132, -39, 134	minecraft:slime_block	null	false
+20	neighbor	132, -40, 133	minecraft:slime_block	null	false
+20	neighbor	132, -40, 135	minecraft:slime_block	null	false
+20	neighbor	132, -40, 134	minecraft:slime_block	null	false
+20	neighbor	134, -40, 134	minecraft:slime_block	null	false
+20	neighbor	133, -41, 134	minecraft:slime_block	null	false
+20	neighbor	133, -39, 134	minecraft:slime_block	null	false
+20	neighbor	133, -40, 133	minecraft:slime_block	null	false
+20	neighbor	133, -40, 135	minecraft:slime_block	null	false
+20	neighbor	133, -40, 134	minecraft:slime_block	null	false
+20	neighbor	135, -40, 134	minecraft:slime_block	null	false
+20	neighbor	134, -41, 134	minecraft:slime_block	null	false
+20	neighbor	134, -39, 134	minecraft:slime_block	null	false
+20	neighbor	134, -40, 133	minecraft:slime_block	null	false
+20	neighbor	134, -40, 135	minecraft:slime_block	null	false
+20	neighbor	131, -41, 134	minecraft:slime_block	null	false
+20	neighbor	133, -41, 134	minecraft:slime_block	null	false
+20	neighbor	132, -42, 134	minecraft:slime_block	null	false
+20	neighbor	132, -40, 134	minecraft:slime_block	null	false
+20	neighbor	132, -41, 133	minecraft:slime_block	null	false
+20	neighbor	132, -41, 135	minecraft:slime_block	null	false
+20	neighbor	132, -41, 134	minecraft:detector_rail	null	false
+20	neighbor	134, -41, 134	minecraft:detector_rail	null	false
+20	neighbor	133, -42, 134	minecraft:detector_rail	null	false
+20	neighbor	133, -40, 134	minecraft:detector_rail	null	false
+20	neighbor	133, -41, 133	minecraft:detector_rail	null	false
+20	neighbor	133, -41, 135	minecraft:detector_rail	null	false
+20	neighbor	133, -41, 134	minecraft:slime_block	null	false
+20	neighbor	135, -41, 134	minecraft:slime_block	null	false
+20	neighbor	134, -42, 134	minecraft:slime_block	null	false
+20	neighbor	134, -40, 134	minecraft:slime_block	null	false
+20	neighbor	134, -41, 133	minecraft:slime_block	null	false
+20	neighbor	134, -41, 135	minecraft:slime_block	null	false
+20	piston	134, -44, 135	west,false,true,0.0,0.0,Block{minecraft:sticky_piston}[extended=false,facing=west]
+20	piston	134, -43, 135	west,false,false,0.0,0.0,Block{minecraft:red_carpet}
+20	piston	131, -42, 134	west,false,false,0.0,0.0,Block{minecraft:redstone_block}
+20	piston	134, -43, 136	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	134, -43, 134	west,false,false,0.0,0.0,Block{minecraft:tnt}[unstable=false]
+20	piston	133, -43, 134	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	132, -43, 134	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	131, -43, 134	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	134, -44, 136	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	133, -44, 136	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	133, -44, 134	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	133, -44, 135	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	130, -41, 134	east,false,true,0.0,0.0,Block{minecraft:sticky_piston}[extended=false,facing=east]
+20	piston	131, -40, 134	east,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	132, -40, 134	east,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	133, -40, 134	east,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	131, -41, 134	east,false,false,0.0,0.0,Block{minecraft:slime_block}
+20	piston	132, -41, 134	east,false,false,0.0,0.0,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+20	piston	133, -41, 134	east,false,false,0.0,0.0,Block{minecraft:slime_block}
+21	piston	134, -44, 135	west,false,true,0.0,0.5,Block{minecraft:sticky_piston}[extended=false,facing=west]
+21	piston	134, -43, 135	west,false,false,0.0,0.5,Block{minecraft:red_carpet}
+21	piston	131, -42, 134	west,false,false,0.0,0.5,Block{minecraft:redstone_block}
+21	piston	134, -43, 136	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	134, -43, 134	west,false,false,0.0,0.5,Block{minecraft:tnt}[unstable=false]
+21	piston	133, -43, 134	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	132, -43, 134	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	131, -43, 134	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	134, -44, 136	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	133, -44, 136	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	133, -44, 134	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	133, -44, 135	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	130, -41, 134	east,false,true,0.0,0.5,Block{minecraft:sticky_piston}[extended=false,facing=east]
+21	piston	131, -40, 134	east,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	132, -40, 134	east,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	133, -40, 134	east,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	131, -41, 134	east,false,false,0.0,0.5,Block{minecraft:slime_block}
+21	piston	132, -41, 134	east,false,false,0.0,0.5,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+21	piston	133, -41, 134	east,false,false,0.0,0.5,Block{minecraft:slime_block}
+22	piston	134, -44, 135	west,false,true,0.5,1.0,Block{minecraft:sticky_piston}[extended=false,facing=west]
+22	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+22	neighbor	135, -44, 135	minecraft:moving_piston	null	false
+22	neighbor	134, -45, 135	minecraft:moving_piston	null	false
+22	neighbor	134, -43, 135	minecraft:moving_piston	null	false
+22	neighbor	134, -44, 134	minecraft:moving_piston	null	false
+22	neighbor	134, -44, 136	minecraft:moving_piston	null	false
+22	block	134, -44, 135	Block{minecraft:sticky_piston}[extended=false,facing=west]
+22	neighbor	134, -44, 135	minecraft:sticky_piston	null	false
+22	piston	134, -43, 135	west,false,false,0.5,1.0,Block{minecraft:red_carpet}
+22	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+22	neighbor	135, -43, 135	minecraft:moving_piston	null	false
+22	neighbor	134, -44, 135	minecraft:moving_piston	null	false
+22	neighbor	134, -42, 135	minecraft:moving_piston	null	false
+22	neighbor	134, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	134, -43, 136	minecraft:moving_piston	null	false
+22	block	134, -43, 135	Block{minecraft:red_carpet}
+22	neighbor	134, -43, 135	minecraft:red_carpet	null	false
+22	piston	131, -42, 134	west,false,false,0.5,1.0,Block{minecraft:redstone_block}
+22	neighbor	130, -42, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -42, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -42, 133	minecraft:moving_piston	null	false
+22	neighbor	131, -42, 135	minecraft:moving_piston	null	false
+22	block	131, -42, 134	Block{minecraft:redstone_block}
+22	neighbor	131, -42, 134	minecraft:redstone_block	null	false
+22	piston	134, -43, 136	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	133, -43, 136	minecraft:moving_piston	null	false
+22	neighbor	135, -43, 136	minecraft:moving_piston	null	false
+22	neighbor	134, -44, 136	minecraft:moving_piston	null	false
+22	neighbor	134, -42, 136	minecraft:moving_piston	null	false
+22	neighbor	134, -43, 135	minecraft:moving_piston	null	false
+22	neighbor	134, -43, 137	minecraft:moving_piston	null	false
+22	block	134, -43, 136	Block{minecraft:slime_block}
+22	neighbor	134, -43, 136	minecraft:slime_block	null	false
+22	piston	134, -43, 134	west,false,false,0.5,1.0,Block{minecraft:tnt}[unstable=false]
+22	neighbor	133, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	135, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	134, -44, 134	minecraft:moving_piston	null	false
+22	neighbor	134, -42, 134	minecraft:moving_piston	null	false
+22	neighbor	134, -43, 133	minecraft:moving_piston	null	false
+22	neighbor	134, -43, 135	minecraft:moving_piston	null	false
+22	block	134, -43, 134	Block{minecraft:tnt}[unstable=false]
+22	neighbor	134, -43, 134	minecraft:tnt	null	false
+22	piston	133, -43, 134	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	132, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	134, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -44, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -42, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -43, 133	minecraft:moving_piston	null	false
+22	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+22	block	133, -43, 134	Block{minecraft:slime_block}
+22	neighbor	133, -43, 134	minecraft:slime_block	null	false
+22	piston	132, -43, 134	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	131, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -44, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -42, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -43, 133	minecraft:moving_piston	null	false
+22	neighbor	132, -43, 135	minecraft:moving_piston	null	false
+22	block	132, -43, 134	Block{minecraft:slime_block}
+22	neighbor	132, -43, 134	minecraft:slime_block	null	false
+22	piston	131, -43, 134	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	130, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -44, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -42, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -43, 133	minecraft:moving_piston	null	false
+22	neighbor	131, -43, 135	minecraft:moving_piston	null	false
+22	block	131, -43, 134	Block{minecraft:slime_block}
+22	neighbor	131, -43, 134	minecraft:slime_block	null	false
+22	piston	134, -44, 136	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	133, -44, 136	minecraft:moving_piston	null	false
+22	neighbor	135, -44, 136	minecraft:moving_piston	null	false
+22	neighbor	134, -45, 136	minecraft:moving_piston	null	false
+22	neighbor	134, -43, 136	minecraft:moving_piston	null	false
+22	neighbor	134, -44, 135	minecraft:moving_piston	null	false
+22	neighbor	134, -44, 137	minecraft:moving_piston	null	false
+22	block	134, -44, 136	Block{minecraft:slime_block}
+22	neighbor	134, -44, 136	minecraft:slime_block	null	false
+22	piston	133, -44, 136	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	132, -44, 136	minecraft:moving_piston	null	false
+22	neighbor	134, -44, 136	minecraft:moving_piston	null	false
+22	neighbor	133, -45, 136	minecraft:moving_piston	null	false
+22	neighbor	133, -43, 136	minecraft:moving_piston	null	false
+22	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+22	neighbor	133, -44, 137	minecraft:moving_piston	null	false
+22	block	133, -44, 136	Block{minecraft:slime_block}
+22	neighbor	133, -44, 136	minecraft:slime_block	null	false
+22	piston	133, -44, 134	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	132, -44, 134	minecraft:moving_piston	null	false
+22	neighbor	134, -44, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -45, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -43, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -44, 133	minecraft:moving_piston	null	false
+22	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+22	block	133, -44, 134	Block{minecraft:slime_block}
+22	neighbor	133, -44, 134	minecraft:slime_block	null	false
+22	piston	133, -44, 135	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	132, -44, 135	minecraft:moving_piston	null	false
+22	neighbor	134, -44, 135	minecraft:moving_piston	null	false
+22	neighbor	133, -45, 135	minecraft:moving_piston	null	false
+22	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+22	neighbor	133, -44, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -44, 136	minecraft:moving_piston	null	false
+22	block	133, -44, 135	Block{minecraft:slime_block}
+22	neighbor	133, -44, 135	minecraft:slime_block	null	false
+22	piston	130, -41, 134	east,false,true,0.5,1.0,Block{minecraft:sticky_piston}[extended=false,facing=east]
+22	neighbor	129, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	130, -42, 134	minecraft:moving_piston	null	false
+22	neighbor	130, -40, 134	minecraft:moving_piston	null	false
+22	neighbor	130, -41, 133	minecraft:moving_piston	null	false
+22	neighbor	130, -41, 135	minecraft:moving_piston	null	false
+22	block	130, -41, 134	Block{minecraft:sticky_piston}[extended=false,facing=east]
+22	neighbor	130, -41, 134	minecraft:sticky_piston	null	false
+22	piston	131, -40, 134	east,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	130, -40, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -40, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -39, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -40, 133	minecraft:moving_piston	null	false
+22	neighbor	131, -40, 135	minecraft:moving_piston	null	false
+22	block	131, -40, 134	Block{minecraft:slime_block}
+22	neighbor	131, -40, 134	minecraft:slime_block	null	false
+22	piston	132, -40, 134	east,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	131, -40, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -40, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -39, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -40, 133	minecraft:moving_piston	null	false
+22	neighbor	132, -40, 135	minecraft:moving_piston	null	false
+22	block	132, -40, 134	Block{minecraft:slime_block}
+22	neighbor	132, -40, 134	minecraft:slime_block	null	false
+22	piston	133, -40, 134	east,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	132, -40, 134	minecraft:moving_piston	null	false
+22	neighbor	134, -40, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -39, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -40, 133	minecraft:moving_piston	null	false
+22	neighbor	133, -40, 135	minecraft:moving_piston	null	false
+22	block	133, -40, 134	Block{minecraft:slime_block}
+22	neighbor	133, -40, 134	minecraft:slime_block	null	false
+22	piston	131, -41, 134	east,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	130, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -42, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -40, 134	minecraft:moving_piston	null	false
+22	neighbor	131, -41, 133	minecraft:moving_piston	null	false
+22	neighbor	131, -41, 135	minecraft:moving_piston	null	false
+22	block	131, -41, 134	Block{minecraft:slime_block}
+22	neighbor	131, -41, 134	minecraft:slime_block	null	false
+22	piston	132, -41, 134	east,false,false,0.5,1.0,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+22	neighbor	132, -41, 134	minecraft:detector_rail	null	true
+22	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -42, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -40, 134	minecraft:moving_piston	null	false
+22	neighbor	132, -41, 133	minecraft:moving_piston	null	false
+22	neighbor	132, -41, 135	minecraft:moving_piston	null	false
+22	block	132, -41, 134	Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+22	neighbor	132, -41, 134	minecraft:detector_rail	null	false
+22	piston	133, -41, 134	east,false,false,0.5,1.0,Block{minecraft:slime_block}
+22	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	134, -41, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -42, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -40, 134	minecraft:moving_piston	null	false
+22	neighbor	133, -41, 133	minecraft:moving_piston	null	false
+22	neighbor	133, -41, 135	minecraft:moving_piston	null	false
+22	block	133, -41, 134	Block{minecraft:slime_block}
+22	neighbor	133, -41, 134	minecraft:slime_block	null	false
+99	tnt_explode	0,(134.82766182241673, -49.0, 134.50999999046326),(8.74059777155085E-13, -0.0, 0.0)
+125	neighbor	135, -44, 135	minecraft:stone_button	null	false
+125	neighbor	137, -44, 135	minecraft:stone_button	null	false
+125	neighbor	136, -45, 135	minecraft:stone_button	null	false
+125	neighbor	136, -43, 135	minecraft:stone_button	null	false
+125	neighbor	136, -44, 134	minecraft:stone_button	null	false
+125	neighbor	136, -44, 136	minecraft:stone_button	null	false
+125	block	136, -44, 135	Block{minecraft:stone_button}[face=wall,facing=east,powered=true]
+125	neighbor	135, -44, 135	minecraft:stone_button	null	false
+125	neighbor	137, -44, 135	minecraft:stone_button	null	false
+125	neighbor	136, -45, 135	minecraft:stone_button	null	false
+125	neighbor	136, -43, 135	minecraft:stone_button	null	false
+125	neighbor	136, -44, 134	minecraft:stone_button	null	false
+125	neighbor	136, -44, 136	minecraft:stone_button	null	false
+125	neighbor	134, -44, 135	minecraft:stone_button	null	false
+125	neighbor	136, -44, 135	minecraft:stone_button	null	false
+125	neighbor	135, -45, 135	minecraft:stone_button	null	false
+125	neighbor	135, -43, 135	minecraft:stone_button	null	false
+125	neighbor	135, -44, 134	minecraft:stone_button	null	false
+125	neighbor	135, -44, 136	minecraft:stone_button	null	false
+125	block	133, -43, 135	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	130, -42, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	133, -43, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	130, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	131, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	132, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	133, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	132, -44, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	133, -44, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	132, -44, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	132, -44, 135	Block{minecraft:moving_piston}[facing=west,type=normal]
+125	block	133, -44, 135	Block{minecraft:moving_piston}[facing=west,type=sticky]
+125	block	131, -42, 134	Block{minecraft:air}
+125	block	133, -44, 134	Block{minecraft:air}
+125	block	134, -43, 134	Block{minecraft:air}
+125	block	134, -43, 136	Block{minecraft:air}
+125	block	134, -43, 135	Block{minecraft:air}
+125	block	134, -44, 136	Block{minecraft:air}
+125	neighbor	133, -43, 135	minecraft:red_carpet	null	false
+125	neighbor	135, -43, 135	minecraft:red_carpet	null	false
+125	neighbor	134, -44, 135	minecraft:red_carpet	null	false
+125	neighbor	134, -42, 135	minecraft:red_carpet	null	false
+125	neighbor	134, -43, 134	minecraft:red_carpet	null	false
+125	neighbor	134, -43, 136	minecraft:red_carpet	null	false
+125	neighbor	130, -42, 134	minecraft:redstone_block	null	false
+125	neighbor	132, -42, 134	minecraft:redstone_block	null	false
+125	neighbor	131, -43, 134	minecraft:redstone_block	null	false
+125	neighbor	131, -41, 134	minecraft:redstone_block	null	false
+125	neighbor	131, -42, 133	minecraft:redstone_block	null	false
+125	neighbor	131, -42, 135	minecraft:redstone_block	null	false
+125	neighbor	133, -43, 136	minecraft:slime_block	null	false
+125	neighbor	135, -43, 136	minecraft:slime_block	null	false
+125	neighbor	134, -44, 136	minecraft:slime_block	null	false
+125	neighbor	134, -42, 136	minecraft:slime_block	null	false
+125	neighbor	134, -43, 135	minecraft:slime_block	null	false
+125	neighbor	134, -43, 137	minecraft:slime_block	null	false
+125	neighbor	130, -43, 134	minecraft:slime_block	null	false
+125	neighbor	132, -43, 134	minecraft:slime_block	null	false
+125	neighbor	131, -44, 134	minecraft:slime_block	null	false
+125	neighbor	131, -42, 134	minecraft:slime_block	null	false
+125	neighbor	131, -43, 133	minecraft:slime_block	null	false
+125	neighbor	131, -43, 135	minecraft:slime_block	null	false
+125	neighbor	131, -43, 134	minecraft:slime_block	null	false
+125	neighbor	133, -43, 134	minecraft:slime_block	null	false
+125	neighbor	132, -44, 134	minecraft:slime_block	null	false
+125	neighbor	132, -42, 134	minecraft:slime_block	null	false
+125	neighbor	132, -43, 133	minecraft:slime_block	null	false
+125	neighbor	132, -43, 135	minecraft:slime_block	null	false
+125	neighbor	132, -43, 134	minecraft:slime_block	null	false
+125	neighbor	134, -43, 134	minecraft:slime_block	null	false
+125	neighbor	133, -44, 134	minecraft:slime_block	null	false
+125	neighbor	133, -42, 134	minecraft:slime_block	null	false
+125	neighbor	133, -43, 133	minecraft:slime_block	null	false
+125	neighbor	133, -43, 135	minecraft:slime_block	null	false
+125	neighbor	133, -43, 134	minecraft:tnt	null	false
+125	neighbor	135, -43, 134	minecraft:tnt	null	false
+125	neighbor	134, -44, 134	minecraft:tnt	null	false
+125	neighbor	134, -42, 134	minecraft:tnt	null	false
+125	neighbor	134, -43, 133	minecraft:tnt	null	false
+125	neighbor	134, -43, 135	minecraft:tnt	null	false
+125	neighbor	132, -44, 136	minecraft:slime_block	null	false
+125	neighbor	134, -44, 136	minecraft:slime_block	null	false
+125	neighbor	133, -45, 136	minecraft:slime_block	null	false
+125	neighbor	133, -43, 136	minecraft:slime_block	null	false
+125	neighbor	133, -44, 135	minecraft:slime_block	null	false
+125	neighbor	133, -44, 137	minecraft:slime_block	null	false
+125	neighbor	133, -44, 136	minecraft:slime_block	null	false
+125	neighbor	135, -44, 136	minecraft:slime_block	null	false
+125	neighbor	134, -45, 136	minecraft:slime_block	null	false
+125	neighbor	134, -43, 136	minecraft:slime_block	null	false
+125	neighbor	134, -44, 135	minecraft:slime_block	null	false
+125	neighbor	134, -44, 137	minecraft:slime_block	null	false
+125	neighbor	132, -44, 134	minecraft:slime_block	null	false
+125	neighbor	134, -44, 134	minecraft:slime_block	null	false
+125	neighbor	133, -45, 134	minecraft:slime_block	null	false
+125	neighbor	133, -43, 134	minecraft:slime_block	null	false
+125	neighbor	133, -44, 133	minecraft:slime_block	null	false
+125	neighbor	133, -44, 135	minecraft:slime_block	null	false
+125	neighbor	132, -44, 135	minecraft:slime_block	null	false
+125	neighbor	134, -44, 135	minecraft:slime_block	null	false
+125	neighbor	133, -45, 135	minecraft:slime_block	null	false
+125	neighbor	133, -43, 135	minecraft:slime_block	null	false
+125	neighbor	133, -44, 134	minecraft:slime_block	null	false
+125	neighbor	133, -44, 136	minecraft:slime_block	null	false
+125	neighbor	132, -44, 135	minecraft:piston_head	null	false
+125	neighbor	134, -44, 135	minecraft:piston_head	null	false
+125	neighbor	133, -45, 135	minecraft:piston_head	null	false
+125	neighbor	133, -43, 135	minecraft:piston_head	null	false
+125	neighbor	133, -44, 134	minecraft:piston_head	null	false
+125	neighbor	133, -44, 136	minecraft:piston_head	null	false
+125	neighbor	133, -44, 135	minecraft:sticky_piston	null	false
+125	neighbor	135, -44, 135	minecraft:sticky_piston	null	false
+125	neighbor	134, -45, 135	minecraft:sticky_piston	null	false
+125	neighbor	134, -43, 135	minecraft:sticky_piston	null	false
+125	neighbor	134, -44, 134	minecraft:sticky_piston	null	false
+125	neighbor	134, -44, 136	minecraft:sticky_piston	null	false
+125	block	134, -44, 135	Block{minecraft:sticky_piston}[extended=true,facing=west]
+125	piston	133, -43, 135	west,true,false,0.0,0.0,Block{minecraft:red_carpet}
+125	piston	130, -42, 134	west,true,false,0.0,0.0,Block{minecraft:redstone_block}
+125	piston	133, -43, 136	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+125	piston	130, -43, 134	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+125	piston	131, -43, 134	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+125	piston	132, -43, 134	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+125	piston	133, -43, 134	west,true,false,0.0,0.0,Block{minecraft:tnt}[unstable=false]
+125	piston	132, -44, 136	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+125	piston	133, -44, 136	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+125	piston	132, -44, 134	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+125	piston	132, -44, 135	west,true,false,0.0,0.0,Block{minecraft:slime_block}
+125	piston	133, -44, 135	west,true,true,0.0,0.0,Block{minecraft:piston_head}[facing=west,short=false,type=sticky]
+126	piston	133, -43, 135	west,true,false,0.0,0.5,Block{minecraft:red_carpet}
+126	piston	130, -42, 134	west,true,false,0.0,0.5,Block{minecraft:redstone_block}
+126	piston	133, -43, 136	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+126	piston	130, -43, 134	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+126	piston	131, -43, 134	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+126	piston	132, -43, 134	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+126	piston	133, -43, 134	west,true,false,0.0,0.5,Block{minecraft:tnt}[unstable=false]
+126	piston	132, -44, 136	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+126	piston	133, -44, 136	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+126	piston	132, -44, 134	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+126	piston	132, -44, 135	west,true,false,0.0,0.5,Block{minecraft:slime_block}
+126	piston	133, -44, 135	west,true,true,0.0,0.5,Block{minecraft:piston_head}[facing=west,short=false,type=sticky]
+127	piston	133, -43, 135	west,true,false,0.5,1.0,Block{minecraft:red_carpet}
+127	neighbor	132, -43, 135	minecraft:moving_piston	null	false
+127	neighbor	134, -43, 135	minecraft:moving_piston	null	false
+127	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+127	neighbor	133, -42, 135	minecraft:moving_piston	null	false
+127	neighbor	133, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	133, -43, 136	minecraft:moving_piston	null	false
+127	block	133, -43, 135	Block{minecraft:red_carpet}
+127	neighbor	133, -43, 135	minecraft:red_carpet	null	false
+127	piston	130, -42, 134	west,true,false,0.5,1.0,Block{minecraft:redstone_block}
+127	neighbor	129, -42, 134	minecraft:moving_piston	null	false
+127	neighbor	131, -42, 134	minecraft:moving_piston	null	false
+127	neighbor	130, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	130, -41, 134	minecraft:moving_piston	null	false
+127	neighbor	130, -42, 133	minecraft:moving_piston	null	false
+127	neighbor	130, -42, 135	minecraft:moving_piston	null	false
+127	block	130, -42, 134	Block{minecraft:redstone_block}
+127	neighbor	130, -42, 134	minecraft:redstone_block	null	false
+127	piston	133, -43, 136	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+127	neighbor	132, -43, 136	minecraft:moving_piston	null	false
+127	neighbor	134, -43, 136	minecraft:moving_piston	null	false
+127	neighbor	133, -44, 136	minecraft:moving_piston	null	false
+127	neighbor	133, -42, 136	minecraft:moving_piston	null	false
+127	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+127	neighbor	133, -43, 137	minecraft:moving_piston	null	false
+127	block	133, -43, 136	Block{minecraft:slime_block}
+127	neighbor	133, -43, 136	minecraft:slime_block	null	false
+127	piston	130, -43, 134	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+127	neighbor	129, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	131, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	130, -44, 134	minecraft:moving_piston	null	false
+127	neighbor	130, -42, 134	minecraft:moving_piston	null	false
+127	neighbor	130, -43, 133	minecraft:moving_piston	null	false
+127	neighbor	130, -43, 135	minecraft:moving_piston	null	false
+127	block	130, -43, 134	Block{minecraft:slime_block}
+127	neighbor	130, -43, 134	minecraft:slime_block	null	false
+127	piston	131, -43, 134	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+127	neighbor	130, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	132, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	131, -44, 134	minecraft:moving_piston	null	false
+127	neighbor	131, -42, 134	minecraft:moving_piston	null	false
+127	neighbor	131, -43, 133	minecraft:moving_piston	null	false
+127	neighbor	131, -43, 135	minecraft:moving_piston	null	false
+127	block	131, -43, 134	Block{minecraft:slime_block}
+127	neighbor	131, -43, 134	minecraft:slime_block	null	false
+127	piston	132, -43, 134	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+127	neighbor	131, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	133, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	132, -44, 134	minecraft:moving_piston	null	false
+127	neighbor	132, -42, 134	minecraft:moving_piston	null	false
+127	neighbor	132, -43, 133	minecraft:moving_piston	null	false
+127	neighbor	132, -43, 135	minecraft:moving_piston	null	false
+127	block	132, -43, 134	Block{minecraft:slime_block}
+127	neighbor	132, -43, 134	minecraft:slime_block	null	false
+127	piston	133, -43, 134	west,true,false,0.5,1.0,Block{minecraft:tnt}[unstable=false]
+127	neighbor	132, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	134, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	133, -44, 134	minecraft:moving_piston	null	false
+127	neighbor	133, -42, 134	minecraft:moving_piston	null	false
+127	neighbor	133, -43, 133	minecraft:moving_piston	null	false
+127	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+127	block	133, -43, 134	Block{minecraft:tnt}[unstable=false]
+127	neighbor	133, -43, 134	minecraft:tnt	null	false
+127	piston	132, -44, 136	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+127	neighbor	131, -44, 136	minecraft:moving_piston	null	false
+127	neighbor	133, -44, 136	minecraft:moving_piston	null	false
+127	neighbor	132, -45, 136	minecraft:moving_piston	null	false
+127	neighbor	132, -43, 136	minecraft:moving_piston	null	false
+127	neighbor	132, -44, 135	minecraft:moving_piston	null	false
+127	neighbor	132, -44, 137	minecraft:moving_piston	null	false
+127	block	132, -44, 136	Block{minecraft:slime_block}
+127	neighbor	132, -44, 136	minecraft:slime_block	null	false
+127	piston	133, -44, 136	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+127	neighbor	132, -44, 136	minecraft:moving_piston	null	false
+127	neighbor	134, -44, 136	minecraft:moving_piston	null	false
+127	neighbor	133, -45, 136	minecraft:moving_piston	null	false
+127	neighbor	133, -43, 136	minecraft:moving_piston	null	false
+127	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+127	neighbor	133, -44, 137	minecraft:moving_piston	null	false
+127	block	133, -44, 136	Block{minecraft:slime_block}
+127	neighbor	133, -44, 136	minecraft:slime_block	null	false
+127	piston	132, -44, 134	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+127	neighbor	131, -44, 134	minecraft:moving_piston	null	false
+127	neighbor	133, -44, 134	minecraft:moving_piston	null	false
+127	neighbor	132, -45, 134	minecraft:moving_piston	null	false
+127	neighbor	132, -43, 134	minecraft:moving_piston	null	false
+127	neighbor	132, -44, 133	minecraft:moving_piston	null	false
+127	neighbor	132, -44, 135	minecraft:moving_piston	null	false
+127	block	132, -44, 134	Block{minecraft:slime_block}
+127	neighbor	132, -44, 134	minecraft:slime_block	null	false
+127	piston	132, -44, 135	west,true,false,0.5,1.0,Block{minecraft:slime_block}
+127	neighbor	131, -44, 135	minecraft:moving_piston	null	false
+127	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+127	neighbor	132, -45, 135	minecraft:moving_piston	null	false
+127	neighbor	132, -43, 135	minecraft:moving_piston	null	false
+127	neighbor	132, -44, 134	minecraft:moving_piston	null	false
+127	neighbor	132, -44, 136	minecraft:moving_piston	null	false
+127	block	132, -44, 135	Block{minecraft:slime_block}
+127	neighbor	132, -44, 135	minecraft:slime_block	null	false
+127	piston	133, -44, 135	west,true,true,0.5,1.0,Block{minecraft:piston_head}[facing=west,short=false,type=sticky]
+127	neighbor	132, -44, 135	minecraft:moving_piston	null	false
+127	neighbor	134, -44, 135	minecraft:moving_piston	null	false
+127	neighbor	133, -45, 135	minecraft:moving_piston	null	false
+127	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+127	neighbor	133, -44, 134	minecraft:moving_piston	null	false
+127	neighbor	133, -44, 136	minecraft:moving_piston	null	false
+127	block	133, -44, 135	Block{minecraft:piston_head}[facing=west,short=false,type=sticky]
+127	neighbor	133, -44, 135	minecraft:piston_head	null	false
+127	neighbor	134, -44, 135	minecraft:piston_head	null	false
+128	block	134, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+128	block	133, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+128	block	132, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+128	block	134, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+128	block	133, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+128	block	132, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+128	block	131, -41, 134	Block{minecraft:moving_piston}[facing=east,type=sticky]
+128	block	131, -40, 134	Block{minecraft:air}
+128	neighbor	132, -40, 134	minecraft:slime_block	null	false
+128	neighbor	134, -40, 134	minecraft:slime_block	null	false
+128	neighbor	133, -41, 134	minecraft:slime_block	null	false
+128	neighbor	133, -39, 134	minecraft:slime_block	null	false
+128	neighbor	133, -40, 133	minecraft:slime_block	null	false
+128	neighbor	133, -40, 135	minecraft:slime_block	null	false
+128	neighbor	131, -40, 134	minecraft:slime_block	null	false
+128	neighbor	133, -40, 134	minecraft:slime_block	null	false
+128	neighbor	132, -41, 134	minecraft:slime_block	null	false
+128	neighbor	132, -39, 134	minecraft:slime_block	null	false
+128	neighbor	132, -40, 133	minecraft:slime_block	null	false
+128	neighbor	132, -40, 135	minecraft:slime_block	null	false
+128	neighbor	130, -40, 134	minecraft:slime_block	null	false
+128	neighbor	132, -40, 134	minecraft:slime_block	null	false
+128	neighbor	131, -41, 134	minecraft:slime_block	null	false
+128	neighbor	131, -39, 134	minecraft:slime_block	null	false
+128	neighbor	131, -40, 133	minecraft:slime_block	null	false
+128	neighbor	131, -40, 135	minecraft:slime_block	null	false
+128	neighbor	132, -41, 134	minecraft:slime_block	null	false
+128	neighbor	134, -41, 134	minecraft:slime_block	null	false
+128	neighbor	133, -42, 134	minecraft:slime_block	null	false
+128	neighbor	133, -40, 134	minecraft:slime_block	null	false
+128	neighbor	133, -41, 133	minecraft:slime_block	null	false
+128	neighbor	133, -41, 135	minecraft:slime_block	null	false
+128	neighbor	131, -41, 134	minecraft:detector_rail	null	false
+128	neighbor	133, -41, 134	minecraft:detector_rail	null	false
+128	neighbor	132, -42, 134	minecraft:detector_rail	null	false
+128	neighbor	132, -40, 134	minecraft:detector_rail	null	false
+128	neighbor	132, -41, 133	minecraft:detector_rail	null	false
+128	neighbor	132, -41, 135	minecraft:detector_rail	null	false
+128	neighbor	130, -41, 134	minecraft:slime_block	null	false
+128	neighbor	132, -41, 134	minecraft:slime_block	null	false
+128	neighbor	131, -42, 134	minecraft:slime_block	null	false
+128	neighbor	131, -40, 134	minecraft:slime_block	null	false
+128	neighbor	131, -41, 133	minecraft:slime_block	null	false
+128	neighbor	131, -41, 135	minecraft:slime_block	null	false
+128	neighbor	130, -41, 134	minecraft:piston_head	null	false
+128	neighbor	132, -41, 134	minecraft:piston_head	null	false
+128	neighbor	131, -42, 134	minecraft:piston_head	null	false
+128	neighbor	131, -40, 134	minecraft:piston_head	null	false
+128	neighbor	131, -41, 133	minecraft:piston_head	null	false
+128	neighbor	131, -41, 135	minecraft:piston_head	null	false
+128	neighbor	129, -41, 134	minecraft:sticky_piston	null	false
+128	neighbor	131, -41, 134	minecraft:sticky_piston	null	false
+128	neighbor	130, -42, 134	minecraft:sticky_piston	null	false
+128	neighbor	130, -40, 134	minecraft:sticky_piston	null	false
+128	neighbor	130, -41, 133	minecraft:sticky_piston	null	false
+128	neighbor	130, -41, 135	minecraft:sticky_piston	null	false
+128	block	130, -41, 134	Block{minecraft:sticky_piston}[extended=true,facing=east]
+128	piston	134, -40, 134	east,true,false,0.0,0.0,Block{minecraft:slime_block}
+128	piston	133, -40, 134	east,true,false,0.0,0.0,Block{minecraft:slime_block}
+128	piston	132, -40, 134	east,true,false,0.0,0.0,Block{minecraft:slime_block}
+128	piston	134, -41, 134	east,true,false,0.0,0.0,Block{minecraft:slime_block}
+128	piston	133, -41, 134	east,true,false,0.0,0.0,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+128	piston	132, -41, 134	east,true,false,0.0,0.0,Block{minecraft:slime_block}
+128	piston	131, -41, 134	east,true,true,0.0,0.0,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+129	piston	134, -40, 134	east,true,false,0.0,0.5,Block{minecraft:slime_block}
+129	piston	133, -40, 134	east,true,false,0.0,0.5,Block{minecraft:slime_block}
+129	piston	132, -40, 134	east,true,false,0.0,0.5,Block{minecraft:slime_block}
+129	piston	134, -41, 134	east,true,false,0.0,0.5,Block{minecraft:slime_block}
+129	piston	133, -41, 134	east,true,false,0.0,0.5,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+129	piston	132, -41, 134	east,true,false,0.0,0.5,Block{minecraft:slime_block}
+129	piston	131, -41, 134	east,true,true,0.0,0.5,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+130	piston	134, -40, 134	east,true,false,0.5,1.0,Block{minecraft:slime_block}
+130	neighbor	133, -40, 134	minecraft:moving_piston	null	false
+130	neighbor	135, -40, 134	minecraft:moving_piston	null	false
+130	neighbor	134, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	134, -39, 134	minecraft:moving_piston	null	false
+130	neighbor	134, -40, 133	minecraft:moving_piston	null	false
+130	neighbor	134, -40, 135	minecraft:moving_piston	null	false
+130	block	134, -40, 134	Block{minecraft:slime_block}
+130	neighbor	134, -40, 134	minecraft:slime_block	null	false
+130	piston	133, -40, 134	east,true,false,0.5,1.0,Block{minecraft:slime_block}
+130	neighbor	132, -40, 134	minecraft:moving_piston	null	false
+130	neighbor	134, -40, 134	minecraft:moving_piston	null	false
+130	neighbor	133, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	133, -39, 134	minecraft:moving_piston	null	false
+130	neighbor	133, -40, 133	minecraft:moving_piston	null	false
+130	neighbor	133, -40, 135	minecraft:moving_piston	null	false
+130	block	133, -40, 134	Block{minecraft:slime_block}
+130	neighbor	133, -40, 134	minecraft:slime_block	null	false
+130	piston	132, -40, 134	east,true,false,0.5,1.0,Block{minecraft:slime_block}
+130	neighbor	131, -40, 134	minecraft:moving_piston	null	false
+130	neighbor	133, -40, 134	minecraft:moving_piston	null	false
+130	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	132, -39, 134	minecraft:moving_piston	null	false
+130	neighbor	132, -40, 133	minecraft:moving_piston	null	false
+130	neighbor	132, -40, 135	minecraft:moving_piston	null	false
+130	block	132, -40, 134	Block{minecraft:slime_block}
+130	neighbor	132, -40, 134	minecraft:slime_block	null	false
+130	piston	134, -41, 134	east,true,false,0.5,1.0,Block{minecraft:slime_block}
+130	neighbor	133, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	135, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	134, -42, 134	minecraft:moving_piston	null	false
+130	neighbor	134, -40, 134	minecraft:moving_piston	null	false
+130	neighbor	134, -41, 133	minecraft:moving_piston	null	false
+130	neighbor	134, -41, 135	minecraft:moving_piston	null	false
+130	block	134, -41, 134	Block{minecraft:slime_block}
+130	neighbor	134, -41, 134	minecraft:slime_block	null	false
+130	piston	133, -41, 134	east,true,false,0.5,1.0,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+130	neighbor	133, -41, 134	minecraft:detector_rail	null	true
+130	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	134, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	133, -42, 134	minecraft:moving_piston	null	false
+130	neighbor	133, -40, 134	minecraft:moving_piston	null	false
+130	neighbor	133, -41, 133	minecraft:moving_piston	null	false
+130	neighbor	133, -41, 135	minecraft:moving_piston	null	false
+130	block	133, -41, 134	Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+130	neighbor	133, -41, 134	minecraft:detector_rail	null	false
+130	piston	132, -41, 134	east,true,false,0.5,1.0,Block{minecraft:slime_block}
+130	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	133, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	132, -42, 134	minecraft:moving_piston	null	false
+130	neighbor	132, -40, 134	minecraft:moving_piston	null	false
+130	neighbor	132, -41, 133	minecraft:moving_piston	null	false
+130	neighbor	132, -41, 135	minecraft:moving_piston	null	false
+130	block	132, -41, 134	Block{minecraft:slime_block}
+130	neighbor	132, -41, 134	minecraft:slime_block	null	false
+130	piston	131, -41, 134	east,true,true,0.5,1.0,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+130	neighbor	130, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+130	neighbor	131, -42, 134	minecraft:moving_piston	null	false
+130	neighbor	131, -40, 134	minecraft:moving_piston	null	false
+130	neighbor	131, -41, 133	minecraft:moving_piston	null	false
+130	neighbor	131, -41, 135	minecraft:moving_piston	null	false
+130	block	131, -41, 134	Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+130	neighbor	131, -41, 134	minecraft:piston_head	null	false
+130	neighbor	130, -41, 134	minecraft:piston_head	null	false
+144	neighbor	135, -44, 135	minecraft:stone_button	null	false
+144	neighbor	137, -44, 135	minecraft:stone_button	null	false
+144	neighbor	136, -45, 135	minecraft:stone_button	null	false
+144	neighbor	136, -43, 135	minecraft:stone_button	null	false
+144	neighbor	136, -44, 134	minecraft:stone_button	null	false
+144	neighbor	136, -44, 136	minecraft:stone_button	null	false
+144	block	136, -44, 135	Block{minecraft:stone_button}[face=wall,facing=east,powered=false]
+144	neighbor	135, -44, 135	minecraft:stone_button	null	false
+144	neighbor	137, -44, 135	minecraft:stone_button	null	false
+144	neighbor	136, -45, 135	minecraft:stone_button	null	false
+144	neighbor	136, -43, 135	minecraft:stone_button	null	false
+144	neighbor	136, -44, 134	minecraft:stone_button	null	false
+144	neighbor	136, -44, 136	minecraft:stone_button	null	false
+144	neighbor	134, -44, 135	minecraft:stone_button	null	false
+144	neighbor	136, -44, 135	minecraft:stone_button	null	false
+144	neighbor	135, -45, 135	minecraft:stone_button	null	false
+144	neighbor	135, -43, 135	minecraft:stone_button	null	false
+144	neighbor	135, -44, 134	minecraft:stone_button	null	false
+144	neighbor	135, -44, 136	minecraft:stone_button	null	false
+144	block	134, -44, 135	Block{minecraft:moving_piston}[facing=west,type=sticky]
+144	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+144	neighbor	134, -44, 135	minecraft:moving_piston	null	false
+144	neighbor	135, -44, 135	minecraft:moving_piston	null	false
+144	neighbor	134, -45, 135	minecraft:moving_piston	null	false
+144	neighbor	134, -43, 135	minecraft:moving_piston	null	false
+144	neighbor	134, -44, 134	minecraft:moving_piston	null	false
+144	neighbor	134, -44, 136	minecraft:moving_piston	null	false
+144	block	133, -44, 135	Block{minecraft:air}
+144	block	133, -43, 135	Block{minecraft:air}
+144	neighbor	132, -43, 135	minecraft:red_carpet	null	false
+144	neighbor	134, -43, 135	minecraft:red_carpet	null	false
+144	neighbor	133, -44, 135	minecraft:red_carpet	null	false
+144	neighbor	133, -42, 135	minecraft:red_carpet	null	false
+144	neighbor	133, -43, 134	minecraft:red_carpet	null	false
+144	tnt_spawn	80,(133.5, -43.0, 134.5),(0.01764926564011157, 0.20000000298023224, 0.00940762575599057)
+144	block	133, -43, 134	Block{minecraft:air}
+144	neighbor	132, -43, 134	minecraft:tnt	null	false
+144	neighbor	134, -43, 134	minecraft:tnt	null	false
+144	neighbor	133, -44, 134	minecraft:tnt	null	false
+144	neighbor	133, -42, 134	minecraft:tnt	null	false
+144	neighbor	133, -43, 133	minecraft:tnt	null	false
+144	neighbor	133, -43, 135	minecraft:tnt	null	false
+144	neighbor	133, -43, 136	minecraft:red_carpet	null	false
+144	block	134, -43, 135	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	131, -42, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	134, -43, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	134, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	133, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	132, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	131, -43, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	134, -44, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	133, -44, 136	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	133, -44, 134	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	133, -44, 135	Block{minecraft:moving_piston}[facing=west,type=normal]
+144	block	130, -43, 134	Block{minecraft:air}
+144	block	130, -42, 134	Block{minecraft:air}
+144	block	132, -44, 135	Block{minecraft:air}
+144	block	132, -44, 134	Block{minecraft:air}
+144	block	132, -44, 136	Block{minecraft:air}
+144	block	133, -43, 136	Block{minecraft:air}
+144	neighbor	132, -43, 135	minecraft:red_carpet	null	false
+144	neighbor	134, -43, 135	minecraft:red_carpet	null	false
+144	neighbor	133, -44, 135	minecraft:red_carpet	null	false
+144	neighbor	133, -42, 135	minecraft:red_carpet	null	false
+144	neighbor	133, -43, 134	minecraft:red_carpet	null	false
+144	neighbor	133, -43, 136	minecraft:red_carpet	null	false
+144	neighbor	129, -42, 134	minecraft:redstone_block	null	false
+144	neighbor	131, -42, 134	minecraft:redstone_block	null	false
+144	neighbor	130, -43, 134	minecraft:redstone_block	null	false
+144	neighbor	130, -41, 134	minecraft:redstone_block	null	false
+144	neighbor	130, -42, 133	minecraft:redstone_block	null	false
+144	neighbor	130, -42, 135	minecraft:redstone_block	null	false
+144	neighbor	132, -43, 136	minecraft:slime_block	null	false
+144	neighbor	134, -43, 136	minecraft:slime_block	null	false
+144	neighbor	133, -44, 136	minecraft:slime_block	null	false
+144	neighbor	133, -42, 136	minecraft:slime_block	null	false
+144	neighbor	133, -43, 135	minecraft:slime_block	null	false
+144	neighbor	133, -43, 137	minecraft:slime_block	null	false
+144	neighbor	132, -43, 134	minecraft:air	null	false
+144	neighbor	134, -43, 134	minecraft:air	null	false
+144	neighbor	133, -44, 134	minecraft:air	null	false
+144	neighbor	133, -42, 134	minecraft:air	null	false
+144	neighbor	133, -43, 133	minecraft:air	null	false
+144	neighbor	133, -43, 135	minecraft:air	null	false
+144	neighbor	131, -43, 134	minecraft:slime_block	null	false
+144	neighbor	133, -43, 134	minecraft:slime_block	null	false
+144	neighbor	132, -44, 134	minecraft:slime_block	null	false
+144	neighbor	132, -42, 134	minecraft:slime_block	null	false
+144	neighbor	132, -43, 133	minecraft:slime_block	null	false
+144	neighbor	132, -43, 135	minecraft:slime_block	null	false
+144	neighbor	130, -43, 134	minecraft:slime_block	null	false
+144	neighbor	132, -43, 134	minecraft:slime_block	null	false
+144	neighbor	131, -44, 134	minecraft:slime_block	null	false
+144	neighbor	131, -42, 134	minecraft:slime_block	null	false
+144	neighbor	131, -43, 133	minecraft:slime_block	null	false
+144	neighbor	131, -43, 135	minecraft:slime_block	null	false
+144	neighbor	129, -43, 134	minecraft:slime_block	null	false
+144	neighbor	131, -43, 134	minecraft:slime_block	null	false
+144	neighbor	130, -44, 134	minecraft:slime_block	null	false
+144	neighbor	130, -42, 134	minecraft:slime_block	null	false
+144	neighbor	130, -43, 133	minecraft:slime_block	null	false
+144	neighbor	130, -43, 135	minecraft:slime_block	null	false
+144	neighbor	132, -44, 136	minecraft:slime_block	null	false
+144	neighbor	134, -44, 136	minecraft:slime_block	null	false
+144	neighbor	133, -45, 136	minecraft:slime_block	null	false
+144	neighbor	133, -43, 136	minecraft:slime_block	null	false
+144	neighbor	133, -44, 135	minecraft:slime_block	null	false
+144	neighbor	133, -44, 137	minecraft:slime_block	null	false
+144	neighbor	131, -44, 136	minecraft:slime_block	null	false
+144	neighbor	133, -44, 136	minecraft:slime_block	null	false
+144	neighbor	132, -45, 136	minecraft:slime_block	null	false
+144	neighbor	132, -43, 136	minecraft:slime_block	null	false
+144	neighbor	132, -44, 135	minecraft:slime_block	null	false
+144	neighbor	132, -44, 137	minecraft:slime_block	null	false
+144	neighbor	131, -44, 134	minecraft:slime_block	null	false
+144	neighbor	133, -44, 134	minecraft:slime_block	null	false
+144	neighbor	132, -45, 134	minecraft:slime_block	null	false
+144	neighbor	132, -43, 134	minecraft:slime_block	null	false
+144	neighbor	132, -44, 133	minecraft:slime_block	null	false
+144	neighbor	132, -44, 135	minecraft:slime_block	null	false
+144	neighbor	131, -44, 135	minecraft:slime_block	null	false
+144	neighbor	133, -44, 135	minecraft:slime_block	null	false
+144	neighbor	132, -45, 135	minecraft:slime_block	null	false
+144	neighbor	132, -43, 135	minecraft:slime_block	null	false
+144	neighbor	132, -44, 134	minecraft:slime_block	null	false
+144	neighbor	132, -44, 136	minecraft:slime_block	null	false
+144	block	130, -41, 134	Block{minecraft:moving_piston}[facing=east,type=sticky]
+144	neighbor	129, -41, 134	minecraft:moving_piston	null	false
+144	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+144	neighbor	130, -41, 134	minecraft:moving_piston	null	false
+144	neighbor	130, -42, 134	minecraft:moving_piston	null	false
+144	neighbor	130, -40, 134	minecraft:moving_piston	null	false
+144	neighbor	130, -41, 133	minecraft:moving_piston	null	false
+144	neighbor	130, -41, 135	minecraft:moving_piston	null	false
+144	block	131, -41, 134	Block{minecraft:air}
+144	block	131, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+144	block	132, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+144	block	133, -40, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+144	block	131, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+144	block	132, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+144	block	133, -41, 134	Block{minecraft:moving_piston}[facing=east,type=normal]
+144	block	134, -41, 134	Block{minecraft:air}
+144	block	134, -40, 134	Block{minecraft:air}
+144	neighbor	131, -40, 134	minecraft:slime_block	null	false
+144	neighbor	133, -40, 134	minecraft:slime_block	null	false
+144	neighbor	132, -41, 134	minecraft:slime_block	null	false
+144	neighbor	132, -39, 134	minecraft:slime_block	null	false
+144	neighbor	132, -40, 133	minecraft:slime_block	null	false
+144	neighbor	132, -40, 135	minecraft:slime_block	null	false
+144	neighbor	132, -40, 134	minecraft:slime_block	null	false
+144	neighbor	134, -40, 134	minecraft:slime_block	null	false
+144	neighbor	133, -41, 134	minecraft:slime_block	null	false
+144	neighbor	133, -39, 134	minecraft:slime_block	null	false
+144	neighbor	133, -40, 133	minecraft:slime_block	null	false
+144	neighbor	133, -40, 135	minecraft:slime_block	null	false
+144	neighbor	133, -40, 134	minecraft:slime_block	null	false
+144	neighbor	135, -40, 134	minecraft:slime_block	null	false
+144	neighbor	134, -41, 134	minecraft:slime_block	null	false
+144	neighbor	134, -39, 134	minecraft:slime_block	null	false
+144	neighbor	134, -40, 133	minecraft:slime_block	null	false
+144	neighbor	134, -40, 135	minecraft:slime_block	null	false
+144	neighbor	131, -41, 134	minecraft:slime_block	null	false
+144	neighbor	133, -41, 134	minecraft:slime_block	null	false
+144	neighbor	132, -42, 134	minecraft:slime_block	null	false
+144	neighbor	132, -40, 134	minecraft:slime_block	null	false
+144	neighbor	132, -41, 133	minecraft:slime_block	null	false
+144	neighbor	132, -41, 135	minecraft:slime_block	null	false
+144	neighbor	132, -41, 134	minecraft:detector_rail	null	false
+144	neighbor	134, -41, 134	minecraft:detector_rail	null	false
+144	neighbor	133, -42, 134	minecraft:detector_rail	null	false
+144	neighbor	133, -40, 134	minecraft:detector_rail	null	false
+144	neighbor	133, -41, 133	minecraft:detector_rail	null	false
+144	neighbor	133, -41, 135	minecraft:detector_rail	null	false
+144	neighbor	133, -41, 134	minecraft:slime_block	null	false
+144	neighbor	135, -41, 134	minecraft:slime_block	null	false
+144	neighbor	134, -42, 134	minecraft:slime_block	null	false
+144	neighbor	134, -40, 134	minecraft:slime_block	null	false
+144	neighbor	134, -41, 133	minecraft:slime_block	null	false
+144	neighbor	134, -41, 135	minecraft:slime_block	null	false
+144	piston	134, -44, 135	west,false,true,0.0,0.0,Block{minecraft:sticky_piston}[extended=false,facing=west]
+144	piston	134, -43, 135	west,false,false,0.0,0.0,Block{minecraft:red_carpet}
+144	piston	131, -42, 134	west,false,false,0.0,0.0,Block{minecraft:redstone_block}
+144	piston	134, -43, 136	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	134, -43, 134	west,false,false,0.0,0.0,Block{minecraft:tnt}[unstable=false]
+144	piston	133, -43, 134	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	132, -43, 134	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	131, -43, 134	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	134, -44, 136	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	133, -44, 136	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	133, -44, 134	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	133, -44, 135	west,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	130, -41, 134	east,false,true,0.0,0.0,Block{minecraft:sticky_piston}[extended=false,facing=east]
+144	piston	131, -40, 134	east,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	132, -40, 134	east,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	133, -40, 134	east,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	131, -41, 134	east,false,false,0.0,0.0,Block{minecraft:slime_block}
+144	piston	132, -41, 134	east,false,false,0.0,0.0,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+144	piston	133, -41, 134	east,false,false,0.0,0.0,Block{minecraft:slime_block}
+145	piston	134, -44, 135	west,false,true,0.0,0.5,Block{minecraft:sticky_piston}[extended=false,facing=west]
+145	piston	134, -43, 135	west,false,false,0.0,0.5,Block{minecraft:red_carpet}
+145	piston	131, -42, 134	west,false,false,0.0,0.5,Block{minecraft:redstone_block}
+145	piston	134, -43, 136	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	134, -43, 134	west,false,false,0.0,0.5,Block{minecraft:tnt}[unstable=false]
+145	piston	133, -43, 134	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	132, -43, 134	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	131, -43, 134	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	134, -44, 136	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	133, -44, 136	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	133, -44, 134	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	133, -44, 135	west,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	130, -41, 134	east,false,true,0.0,0.5,Block{minecraft:sticky_piston}[extended=false,facing=east]
+145	piston	131, -40, 134	east,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	132, -40, 134	east,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	133, -40, 134	east,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	131, -41, 134	east,false,false,0.0,0.5,Block{minecraft:slime_block}
+145	piston	132, -41, 134	east,false,false,0.0,0.5,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+145	piston	133, -41, 134	east,false,false,0.0,0.5,Block{minecraft:slime_block}
+146	piston	134, -44, 135	west,false,true,0.5,1.0,Block{minecraft:sticky_piston}[extended=false,facing=west]
+146	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+146	neighbor	135, -44, 135	minecraft:moving_piston	null	false
+146	neighbor	134, -45, 135	minecraft:moving_piston	null	false
+146	neighbor	134, -43, 135	minecraft:moving_piston	null	false
+146	neighbor	134, -44, 134	minecraft:moving_piston	null	false
+146	neighbor	134, -44, 136	minecraft:moving_piston	null	false
+146	block	134, -44, 135	Block{minecraft:sticky_piston}[extended=false,facing=west]
+146	neighbor	134, -44, 135	minecraft:sticky_piston	null	false
+146	piston	134, -43, 135	west,false,false,0.5,1.0,Block{minecraft:red_carpet}
+146	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+146	neighbor	135, -43, 135	minecraft:moving_piston	null	false
+146	neighbor	134, -44, 135	minecraft:moving_piston	null	false
+146	neighbor	134, -42, 135	minecraft:moving_piston	null	false
+146	neighbor	134, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	134, -43, 136	minecraft:moving_piston	null	false
+146	block	134, -43, 135	Block{minecraft:red_carpet}
+146	neighbor	134, -43, 135	minecraft:red_carpet	null	false
+146	piston	131, -42, 134	west,false,false,0.5,1.0,Block{minecraft:redstone_block}
+146	neighbor	130, -42, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -42, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -42, 133	minecraft:moving_piston	null	false
+146	neighbor	131, -42, 135	minecraft:moving_piston	null	false
+146	block	131, -42, 134	Block{minecraft:redstone_block}
+146	neighbor	131, -42, 134	minecraft:redstone_block	null	false
+146	piston	134, -43, 136	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	133, -43, 136	minecraft:moving_piston	null	false
+146	neighbor	135, -43, 136	minecraft:moving_piston	null	false
+146	neighbor	134, -44, 136	minecraft:moving_piston	null	false
+146	neighbor	134, -42, 136	minecraft:moving_piston	null	false
+146	neighbor	134, -43, 135	minecraft:moving_piston	null	false
+146	neighbor	134, -43, 137	minecraft:moving_piston	null	false
+146	block	134, -43, 136	Block{minecraft:slime_block}
+146	neighbor	134, -43, 136	minecraft:slime_block	null	false
+146	piston	134, -43, 134	west,false,false,0.5,1.0,Block{minecraft:tnt}[unstable=false]
+146	neighbor	133, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	135, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	134, -44, 134	minecraft:moving_piston	null	false
+146	neighbor	134, -42, 134	minecraft:moving_piston	null	false
+146	neighbor	134, -43, 133	minecraft:moving_piston	null	false
+146	neighbor	134, -43, 135	minecraft:moving_piston	null	false
+146	block	134, -43, 134	Block{minecraft:tnt}[unstable=false]
+146	neighbor	134, -43, 134	minecraft:tnt	null	false
+146	piston	133, -43, 134	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	132, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	134, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -44, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -42, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -43, 133	minecraft:moving_piston	null	false
+146	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+146	block	133, -43, 134	Block{minecraft:slime_block}
+146	neighbor	133, -43, 134	minecraft:slime_block	null	false
+146	piston	132, -43, 134	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	131, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -44, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -42, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -43, 133	minecraft:moving_piston	null	false
+146	neighbor	132, -43, 135	minecraft:moving_piston	null	false
+146	block	132, -43, 134	Block{minecraft:slime_block}
+146	neighbor	132, -43, 134	minecraft:slime_block	null	false
+146	piston	131, -43, 134	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	130, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -44, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -42, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -43, 133	minecraft:moving_piston	null	false
+146	neighbor	131, -43, 135	minecraft:moving_piston	null	false
+146	block	131, -43, 134	Block{minecraft:slime_block}
+146	neighbor	131, -43, 134	minecraft:slime_block	null	false
+146	piston	134, -44, 136	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	133, -44, 136	minecraft:moving_piston	null	false
+146	neighbor	135, -44, 136	minecraft:moving_piston	null	false
+146	neighbor	134, -45, 136	minecraft:moving_piston	null	false
+146	neighbor	134, -43, 136	minecraft:moving_piston	null	false
+146	neighbor	134, -44, 135	minecraft:moving_piston	null	false
+146	neighbor	134, -44, 137	minecraft:moving_piston	null	false
+146	block	134, -44, 136	Block{minecraft:slime_block}
+146	neighbor	134, -44, 136	minecraft:slime_block	null	false
+146	piston	133, -44, 136	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	132, -44, 136	minecraft:moving_piston	null	false
+146	neighbor	134, -44, 136	minecraft:moving_piston	null	false
+146	neighbor	133, -45, 136	minecraft:moving_piston	null	false
+146	neighbor	133, -43, 136	minecraft:moving_piston	null	false
+146	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+146	neighbor	133, -44, 137	minecraft:moving_piston	null	false
+146	block	133, -44, 136	Block{minecraft:slime_block}
+146	neighbor	133, -44, 136	minecraft:slime_block	null	false
+146	piston	133, -44, 134	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	132, -44, 134	minecraft:moving_piston	null	false
+146	neighbor	134, -44, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -45, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -43, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -44, 133	minecraft:moving_piston	null	false
+146	neighbor	133, -44, 135	minecraft:moving_piston	null	false
+146	block	133, -44, 134	Block{minecraft:slime_block}
+146	neighbor	133, -44, 134	minecraft:slime_block	null	false
+146	piston	133, -44, 135	west,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	132, -44, 135	minecraft:moving_piston	null	false
+146	neighbor	134, -44, 135	minecraft:moving_piston	null	false
+146	neighbor	133, -45, 135	minecraft:moving_piston	null	false
+146	neighbor	133, -43, 135	minecraft:moving_piston	null	false
+146	neighbor	133, -44, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -44, 136	minecraft:moving_piston	null	false
+146	block	133, -44, 135	Block{minecraft:slime_block}
+146	neighbor	133, -44, 135	minecraft:slime_block	null	false
+146	piston	130, -41, 134	east,false,true,0.5,1.0,Block{minecraft:sticky_piston}[extended=false,facing=east]
+146	neighbor	129, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	130, -42, 134	minecraft:moving_piston	null	false
+146	neighbor	130, -40, 134	minecraft:moving_piston	null	false
+146	neighbor	130, -41, 133	minecraft:moving_piston	null	false
+146	neighbor	130, -41, 135	minecraft:moving_piston	null	false
+146	block	130, -41, 134	Block{minecraft:sticky_piston}[extended=false,facing=east]
+146	neighbor	130, -41, 134	minecraft:sticky_piston	null	false
+146	piston	131, -40, 134	east,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	130, -40, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -40, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -39, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -40, 133	minecraft:moving_piston	null	false
+146	neighbor	131, -40, 135	minecraft:moving_piston	null	false
+146	block	131, -40, 134	Block{minecraft:slime_block}
+146	neighbor	131, -40, 134	minecraft:slime_block	null	false
+146	piston	132, -40, 134	east,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	131, -40, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -40, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -39, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -40, 133	minecraft:moving_piston	null	false
+146	neighbor	132, -40, 135	minecraft:moving_piston	null	false
+146	block	132, -40, 134	Block{minecraft:slime_block}
+146	neighbor	132, -40, 134	minecraft:slime_block	null	false
+146	piston	133, -40, 134	east,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	132, -40, 134	minecraft:moving_piston	null	false
+146	neighbor	134, -40, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -39, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -40, 133	minecraft:moving_piston	null	false
+146	neighbor	133, -40, 135	minecraft:moving_piston	null	false
+146	block	133, -40, 134	Block{minecraft:slime_block}
+146	neighbor	133, -40, 134	minecraft:slime_block	null	false
+146	piston	131, -41, 134	east,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	130, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -42, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -40, 134	minecraft:moving_piston	null	false
+146	neighbor	131, -41, 133	minecraft:moving_piston	null	false
+146	neighbor	131, -41, 135	minecraft:moving_piston	null	false
+146	block	131, -41, 134	Block{minecraft:slime_block}
+146	neighbor	131, -41, 134	minecraft:slime_block	null	false
+146	piston	132, -41, 134	east,false,false,0.5,1.0,Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+146	neighbor	132, -41, 134	minecraft:detector_rail	null	true
+146	neighbor	131, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -42, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -40, 134	minecraft:moving_piston	null	false
+146	neighbor	132, -41, 133	minecraft:moving_piston	null	false
+146	neighbor	132, -41, 135	minecraft:moving_piston	null	false
+146	block	132, -41, 134	Block{minecraft:detector_rail}[powered=true,shape=east_west,waterlogged=false]
+146	neighbor	132, -41, 134	minecraft:detector_rail	null	false
+146	piston	133, -41, 134	east,false,false,0.5,1.0,Block{minecraft:slime_block}
+146	neighbor	132, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	134, -41, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -42, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -40, 134	minecraft:moving_piston	null	false
+146	neighbor	133, -41, 133	minecraft:moving_piston	null	false
+146	neighbor	133, -41, 135	minecraft:moving_piston	null	false
+146	block	133, -41, 134	Block{minecraft:slime_block}
+146	neighbor	133, -41, 134	minecraft:slime_block	null	false
+223	tnt_explode	0,(134.8272022026773, -49.0, 134.50999999046326),(8.727540086205496E-13, -0.0, 0.0)

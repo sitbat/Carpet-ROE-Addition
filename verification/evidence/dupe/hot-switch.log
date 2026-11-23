@@ -1,0 +1,7 @@
+[19:00:45] [Server thread/INFO]: ROE verification active ticker list: dev.roe.carpet.addition.collection.BlockEntityTickerList
+[19:00:45] [Server thread/INFO]: ROE verification hot switch preserved lists and iterators: true (active=77, pending=1)
+[19:00:45] [Server thread/INFO]: ROE verification hot switch preserved lists and iterators: false (active=65, pending=1)
+[19:00:45] [Server thread/INFO]: ROE verification hot switch preserved lists and iterators: true (active=65, pending=1)
+[19:00:45] [Server thread/INFO]: ROE verification hot switch preserved lists and iterators: false (active=77, pending=1)
+[19:00:45] [Server thread/INFO]: ROE verification hot switch preserved lists and iterators: true (active=84, pending=1)
+[19:00:45] [Server thread/INFO]: ROE verification complete: dupe with 245 ticks at 1795431645546

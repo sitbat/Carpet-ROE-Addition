@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "carpet-roe-addition",
+  "version": "${version}",
+  "name": "Carpet ROE Addition",
+  "description": "Server-side Carpet rules for ROE.",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["dev.roe.carpet.addition.CarpetRoeAddition"]
+  },
+  "mixins": ["carpet-roe-addition.mixins.json"],
+  "depends": {
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabricloader": ">=0.20.1",
+    "carpet": ">=26.3"
+  }
+}

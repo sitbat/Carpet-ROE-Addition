@@ -1,0 +1,294 @@
+0	neighbor	128, -51, 130	minecraft:air	null	false
+0	neighbor	130, -51, 130	minecraft:air	null	false
+0	neighbor	129, -52, 130	minecraft:air	null	false
+0	neighbor	129, -50, 130	minecraft:air	null	false
+0	neighbor	129, -51, 129	minecraft:air	null	false
+0	neighbor	129, -51, 131	minecraft:air	null	false
+0	block	129, -51, 130	Block{minecraft:redstone_block}
+0	block	132, -51, 130	Block{minecraft:moving_piston}[facing=east,type=normal]
+0	block	131, -51, 130	Block{minecraft:moving_piston}[facing=east,type=sticky]
+0	neighbor	130, -51, 130	minecraft:gold_block	null	false
+0	neighbor	132, -51, 130	minecraft:gold_block	null	false
+0	neighbor	131, -52, 130	minecraft:gold_block	null	false
+0	neighbor	131, -50, 130	minecraft:gold_block	null	false
+0	neighbor	131, -51, 129	minecraft:gold_block	null	false
+0	neighbor	131, -51, 131	minecraft:gold_block	null	false
+0	neighbor	130, -51, 130	minecraft:piston_head	null	false
+0	neighbor	132, -51, 130	minecraft:piston_head	null	false
+0	neighbor	131, -52, 130	minecraft:piston_head	null	false
+0	neighbor	131, -50, 130	minecraft:piston_head	null	false
+0	neighbor	131, -51, 129	minecraft:piston_head	null	false
+0	neighbor	131, -51, 131	minecraft:piston_head	null	false
+0	neighbor	129, -51, 130	minecraft:sticky_piston	null	false
+0	neighbor	131, -51, 130	minecraft:sticky_piston	null	false
+0	neighbor	130, -52, 130	minecraft:sticky_piston	null	false
+0	neighbor	130, -50, 130	minecraft:sticky_piston	null	false
+0	neighbor	130, -51, 129	minecraft:sticky_piston	null	false
+0	neighbor	130, -51, 131	minecraft:sticky_piston	null	false
+0	block	130, -51, 130	Block{minecraft:sticky_piston}[extended=true,facing=east]
+0	piston	132, -51, 130	east,true,false,0.0,0.0,Block{minecraft:gold_block}
+0	piston	131, -51, 130	east,true,true,0.0,0.0,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+1	piston	132, -51, 130	east,true,false,0.0,0.5,Block{minecraft:gold_block}
+1	piston	131, -51, 130	east,true,true,0.0,0.5,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+2	piston	132, -51, 130	east,true,false,0.5,1.0,Block{minecraft:gold_block}
+2	neighbor	131, -51, 130	minecraft:moving_piston	null	false
+2	neighbor	133, -51, 130	minecraft:moving_piston	null	false
+2	neighbor	132, -52, 130	minecraft:moving_piston	null	false
+2	neighbor	132, -50, 130	minecraft:moving_piston	null	false
+2	neighbor	132, -51, 129	minecraft:moving_piston	null	false
+2	neighbor	132, -51, 131	minecraft:moving_piston	null	false
+2	block	132, -51, 130	Block{minecraft:gold_block}
+2	neighbor	132, -51, 130	minecraft:gold_block	null	false
+2	piston	131, -51, 130	east,true,true,0.5,1.0,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+2	neighbor	130, -51, 130	minecraft:moving_piston	null	false
+2	neighbor	132, -51, 130	minecraft:moving_piston	null	false
+2	neighbor	131, -52, 130	minecraft:moving_piston	null	false
+2	neighbor	131, -50, 130	minecraft:moving_piston	null	false
+2	neighbor	131, -51, 129	minecraft:moving_piston	null	false
+2	neighbor	131, -51, 131	minecraft:moving_piston	null	false
+2	block	131, -51, 130	Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+2	neighbor	131, -51, 130	minecraft:piston_head	null	false
+2	neighbor	130, -51, 130	minecraft:piston_head	null	false
+5	neighbor	128, -51, 130	minecraft:redstone_block	null	false
+5	neighbor	130, -51, 130	minecraft:redstone_block	null	false
+5	neighbor	129, -52, 130	minecraft:redstone_block	null	false
+5	neighbor	129, -50, 130	minecraft:redstone_block	null	false
+5	neighbor	129, -51, 129	minecraft:redstone_block	null	false
+5	neighbor	129, -51, 131	minecraft:redstone_block	null	false
+5	block	129, -51, 130	Block{minecraft:air}
+5	block	130, -51, 130	Block{minecraft:moving_piston}[facing=east,type=sticky]
+5	neighbor	129, -51, 130	minecraft:moving_piston	null	false
+5	neighbor	131, -51, 130	minecraft:moving_piston	null	false
+5	neighbor	130, -51, 130	minecraft:moving_piston	null	false
+5	neighbor	130, -52, 130	minecraft:moving_piston	null	false
+5	neighbor	130, -50, 130	minecraft:moving_piston	null	false
+5	neighbor	130, -51, 129	minecraft:moving_piston	null	false
+5	neighbor	130, -51, 131	minecraft:moving_piston	null	false
+5	block	131, -51, 130	Block{minecraft:air}
+5	block	131, -51, 130	Block{minecraft:moving_piston}[facing=east,type=normal]
+5	block	132, -51, 130	Block{minecraft:air}
+5	neighbor	131, -51, 130	minecraft:gold_block	null	false
+5	neighbor	133, -51, 130	minecraft:gold_block	null	false
+5	neighbor	132, -52, 130	minecraft:gold_block	null	false
+5	neighbor	132, -50, 130	minecraft:gold_block	null	false
+5	neighbor	132, -51, 129	minecraft:gold_block	null	false
+5	neighbor	132, -51, 131	minecraft:gold_block	null	false
+5	piston	130, -51, 130	east,false,true,0.0,0.0,Block{minecraft:sticky_piston}[extended=false,facing=east]
+5	piston	131, -51, 130	east,false,false,0.0,0.0,Block{minecraft:gold_block}
+6	piston	130, -51, 130	east,false,true,0.0,0.5,Block{minecraft:sticky_piston}[extended=false,facing=east]
+6	piston	131, -51, 130	east,false,false,0.0,0.5,Block{minecraft:gold_block}
+7	piston	130, -51, 130	east,false,true,0.5,1.0,Block{minecraft:sticky_piston}[extended=false,facing=east]
+7	neighbor	129, -51, 130	minecraft:moving_piston	null	false
+7	neighbor	131, -51, 130	minecraft:moving_piston	null	false
+7	neighbor	130, -52, 130	minecraft:moving_piston	null	false
+7	neighbor	130, -50, 130	minecraft:moving_piston	null	false
+7	neighbor	130, -51, 129	minecraft:moving_piston	null	false
+7	neighbor	130, -51, 131	minecraft:moving_piston	null	false
+7	block	130, -51, 130	Block{minecraft:sticky_piston}[extended=false,facing=east]
+7	neighbor	130, -51, 130	minecraft:sticky_piston	null	false
+7	piston	131, -51, 130	east,false,false,0.5,1.0,Block{minecraft:gold_block}
+7	neighbor	130, -51, 130	minecraft:moving_piston	null	false
+7	neighbor	132, -51, 130	minecraft:moving_piston	null	false
+7	neighbor	131, -52, 130	minecraft:moving_piston	null	false
+7	neighbor	131, -50, 130	minecraft:moving_piston	null	false
+7	neighbor	131, -51, 129	minecraft:moving_piston	null	false
+7	neighbor	131, -51, 131	minecraft:moving_piston	null	false
+7	block	131, -51, 130	Block{minecraft:gold_block}
+7	neighbor	131, -51, 130	minecraft:gold_block	null	false
+12	neighbor	137, -51, 139	minecraft:air	null	false
+12	neighbor	139, -51, 139	minecraft:air	null	false
+12	tnt_spawn	80,(139.5, -51.0, 139.5),(0.017675671540861262, 0.20000000298023224, 0.009357918335804565)
+12	block	139, -51, 139	Block{minecraft:air}
+12	neighbor	138, -51, 139	minecraft:tnt	null	false
+12	neighbor	140, -51, 139	minecraft:tnt	null	false
+12	neighbor	139, -52, 139	minecraft:tnt	null	false
+12	neighbor	139, -50, 139	minecraft:tnt	null	false
+12	neighbor	139, -51, 138	minecraft:tnt	null	false
+12	neighbor	139, -51, 140	minecraft:tnt	null	false
+12	neighbor	138, -52, 139	minecraft:air	null	false
+12	neighbor	138, -50, 139	minecraft:air	null	false
+12	neighbor	138, -51, 138	minecraft:air	null	false
+12	neighbor	138, -51, 140	minecraft:air	null	false
+12	block	138, -51, 139	Block{minecraft:redstone_block}
+13	neighbor	137, -51, 139	minecraft:redstone_block	null	false
+13	neighbor	139, -51, 139	minecraft:redstone_block	null	false
+13	neighbor	138, -52, 139	minecraft:redstone_block	null	false
+13	neighbor	138, -50, 139	minecraft:redstone_block	null	false
+13	neighbor	138, -51, 138	minecraft:redstone_block	null	false
+13	neighbor	138, -51, 140	minecraft:redstone_block	null	false
+13	block	138, -51, 139	Block{minecraft:air}
+30	neighbor	128, -51, 130	minecraft:air	null	false
+30	neighbor	130, -51, 130	minecraft:air	null	false
+30	neighbor	129, -52, 130	minecraft:air	null	false
+30	neighbor	129, -50, 130	minecraft:air	null	false
+30	neighbor	129, -51, 129	minecraft:air	null	false
+30	neighbor	129, -51, 131	minecraft:air	null	false
+30	block	129, -51, 130	Block{minecraft:redstone_block}
+30	block	132, -51, 130	Block{minecraft:moving_piston}[facing=east,type=normal]
+30	block	131, -51, 130	Block{minecraft:moving_piston}[facing=east,type=sticky]
+30	neighbor	130, -51, 130	minecraft:gold_block	null	false
+30	neighbor	132, -51, 130	minecraft:gold_block	null	false
+30	neighbor	131, -52, 130	minecraft:gold_block	null	false
+30	neighbor	131, -50, 130	minecraft:gold_block	null	false
+30	neighbor	131, -51, 129	minecraft:gold_block	null	false
+30	neighbor	131, -51, 131	minecraft:gold_block	null	false
+30	neighbor	130, -51, 130	minecraft:piston_head	null	false
+30	neighbor	132, -51, 130	minecraft:piston_head	null	false
+30	neighbor	131, -52, 130	minecraft:piston_head	null	false
+30	neighbor	131, -50, 130	minecraft:piston_head	null	false
+30	neighbor	131, -51, 129	minecraft:piston_head	null	false
+30	neighbor	131, -51, 131	minecraft:piston_head	null	false
+30	neighbor	129, -51, 130	minecraft:sticky_piston	null	false
+30	neighbor	131, -51, 130	minecraft:sticky_piston	null	false
+30	neighbor	130, -52, 130	minecraft:sticky_piston	null	false
+30	neighbor	130, -50, 130	minecraft:sticky_piston	null	false
+30	neighbor	130, -51, 129	minecraft:sticky_piston	null	false
+30	neighbor	130, -51, 131	minecraft:sticky_piston	null	false
+30	block	130, -51, 130	Block{minecraft:sticky_piston}[extended=true,facing=east]
+30	piston	132, -51, 130	east,true,false,0.0,0.0,Block{minecraft:gold_block}
+30	piston	131, -51, 130	east,true,true,0.0,0.0,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+31	piston	132, -51, 130	east,true,false,0.0,0.5,Block{minecraft:gold_block}
+31	piston	131, -51, 130	east,true,true,0.0,0.5,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+32	piston	132, -51, 130	east,true,false,0.5,1.0,Block{minecraft:gold_block}
+32	neighbor	131, -51, 130	minecraft:moving_piston	null	false
+32	neighbor	133, -51, 130	minecraft:moving_piston	null	false
+32	neighbor	132, -52, 130	minecraft:moving_piston	null	false
+32	neighbor	132, -50, 130	minecraft:moving_piston	null	false
+32	neighbor	132, -51, 129	minecraft:moving_piston	null	false
+32	neighbor	132, -51, 131	minecraft:moving_piston	null	false
+32	block	132, -51, 130	Block{minecraft:gold_block}
+32	neighbor	132, -51, 130	minecraft:gold_block	null	false
+32	piston	131, -51, 130	east,true,true,0.5,1.0,Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+32	neighbor	130, -51, 130	minecraft:moving_piston	null	false
+32	neighbor	132, -51, 130	minecraft:moving_piston	null	false
+32	neighbor	131, -52, 130	minecraft:moving_piston	null	false
+32	neighbor	131, -50, 130	minecraft:moving_piston	null	false
+32	neighbor	131, -51, 129	minecraft:moving_piston	null	false
+32	neighbor	131, -51, 131	minecraft:moving_piston	null	false
+32	block	131, -51, 130	Block{minecraft:piston_head}[facing=east,short=false,type=sticky]
+32	neighbor	131, -51, 130	minecraft:piston_head	null	false
+32	neighbor	130, -51, 130	minecraft:piston_head	null	false
+35	neighbor	128, -51, 130	minecraft:redstone_block	null	false
+35	neighbor	130, -51, 130	minecraft:redstone_block	null	false
+35	neighbor	129, -52, 130	minecraft:redstone_block	null	false
+35	neighbor	129, -50, 130	minecraft:redstone_block	null	false
+35	neighbor	129, -51, 129	minecraft:redstone_block	null	false
+35	neighbor	129, -51, 131	minecraft:redstone_block	null	false
+35	block	129, -51, 130	Block{minecraft:air}
+35	block	130, -51, 130	Block{minecraft:moving_piston}[facing=east,type=sticky]
+35	neighbor	129, -51, 130	minecraft:moving_piston	null	false
+35	neighbor	131, -51, 130	minecraft:moving_piston	null	false
+35	neighbor	130, -51, 130	minecraft:moving_piston	null	false
+35	neighbor	130, -52, 130	minecraft:moving_piston	null	false
+35	neighbor	130, -50, 130	minecraft:moving_piston	null	false
+35	neighbor	130, -51, 129	minecraft:moving_piston	null	false
+35	neighbor	130, -51, 131	minecraft:moving_piston	null	false
+35	block	131, -51, 130	Block{minecraft:air}
+35	block	131, -51, 130	Block{minecraft:moving_piston}[facing=east,type=normal]
+35	block	132, -51, 130	Block{minecraft:air}
+35	neighbor	131, -51, 130	minecraft:gold_block	null	false
+35	neighbor	133, -51, 130	minecraft:gold_block	null	false
+35	neighbor	132, -52, 130	minecraft:gold_block	null	false
+35	neighbor	132, -50, 130	minecraft:gold_block	null	false
+35	neighbor	132, -51, 129	minecraft:gold_block	null	false
+35	neighbor	132, -51, 131	minecraft:gold_block	null	false
+35	piston	130, -51, 130	east,false,true,0.0,0.0,Block{minecraft:sticky_piston}[extended=false,facing=east]
+35	piston	131, -51, 130	east,false,false,0.0,0.0,Block{minecraft:gold_block}
+36	piston	130, -51, 130	east,false,true,0.0,0.5,Block{minecraft:sticky_piston}[extended=false,facing=east]
+36	piston	131, -51, 130	east,false,false,0.0,0.5,Block{minecraft:gold_block}
+37	piston	130, -51, 130	east,false,true,0.5,1.0,Block{minecraft:sticky_piston}[extended=false,facing=east]
+37	neighbor	129, -51, 130	minecraft:moving_piston	null	false
+37	neighbor	131, -51, 130	minecraft:moving_piston	null	false
+37	neighbor	130, -52, 130	minecraft:moving_piston	null	false
+37	neighbor	130, -50, 130	minecraft:moving_piston	null	false
+37	neighbor	130, -51, 129	minecraft:moving_piston	null	false
+37	neighbor	130, -51, 131	minecraft:moving_piston	null	false
+37	block	130, -51, 130	Block{minecraft:sticky_piston}[extended=false,facing=east]
+37	neighbor	130, -51, 130	minecraft:sticky_piston	null	false
+37	piston	131, -51, 130	east,false,false,0.5,1.0,Block{minecraft:gold_block}
+37	neighbor	130, -51, 130	minecraft:moving_piston	null	false
+37	neighbor	132, -51, 130	minecraft:moving_piston	null	false
+37	neighbor	131, -52, 130	minecraft:moving_piston	null	false
+37	neighbor	131, -50, 130	minecraft:moving_piston	null	false
+37	neighbor	131, -51, 129	minecraft:moving_piston	null	false
+37	neighbor	131, -51, 131	minecraft:moving_piston	null	false
+37	block	131, -51, 130	Block{minecraft:gold_block}
+37	neighbor	131, -51, 130	minecraft:gold_block	null	false
+93	tnt_explode	0,(139.6790260515917, -51.0, 139.59478062357658),(2.4690025319276724E-14, -0.0, 1.307148303319741E-14)
+93	neighbor	138, -52, 141	minecraft:stone	null	false
+93	neighbor	140, -52, 141	minecraft:stone	null	false
+93	neighbor	139, -53, 141	minecraft:stone	null	false
+93	neighbor	139, -51, 141	minecraft:stone	null	false
+93	neighbor	139, -52, 140	minecraft:stone	null	false
+93	neighbor	139, -52, 142	minecraft:stone	null	false
+93	block	139, -52, 141	Block{minecraft:air}
+93	neighbor	139, -52, 139	minecraft:stone	null	false
+93	neighbor	141, -52, 139	minecraft:stone	null	false
+93	neighbor	140, -53, 139	minecraft:stone	null	false
+93	neighbor	140, -51, 139	minecraft:stone	null	false
+93	neighbor	140, -52, 138	minecraft:stone	null	false
+93	neighbor	140, -52, 140	minecraft:stone	null	false
+93	block	140, -52, 139	Block{minecraft:air}
+93	neighbor	139, -52, 138	minecraft:stone	null	false
+93	neighbor	141, -52, 138	minecraft:stone	null	false
+93	neighbor	140, -53, 138	minecraft:stone	null	false
+93	neighbor	140, -51, 138	minecraft:stone	null	false
+93	neighbor	140, -52, 137	minecraft:stone	null	false
+93	neighbor	140, -52, 139	minecraft:stone	null	false
+93	block	140, -52, 138	Block{minecraft:air}
+93	neighbor	138, -52, 140	minecraft:stone	null	false
+93	neighbor	140, -52, 140	minecraft:stone	null	false
+93	neighbor	139, -53, 140	minecraft:stone	null	false
+93	neighbor	139, -51, 140	minecraft:stone	null	false
+93	neighbor	139, -52, 139	minecraft:stone	null	false
+93	neighbor	139, -52, 141	minecraft:stone	null	false
+93	block	139, -52, 140	Block{minecraft:air}
+93	neighbor	137, -52, 138	minecraft:stone	null	false
+93	neighbor	139, -52, 138	minecraft:stone	null	false
+93	neighbor	138, -53, 138	minecraft:stone	null	false
+93	neighbor	138, -51, 138	minecraft:stone	null	false
+93	neighbor	138, -52, 137	minecraft:stone	null	false
+93	neighbor	138, -52, 139	minecraft:stone	null	false
+93	block	138, -52, 138	Block{minecraft:air}
+93	neighbor	137, -52, 140	minecraft:stone	null	false
+93	neighbor	139, -52, 140	minecraft:stone	null	false
+93	neighbor	138, -53, 140	minecraft:stone	null	false
+93	neighbor	138, -51, 140	minecraft:stone	null	false
+93	neighbor	138, -52, 139	minecraft:stone	null	false
+93	neighbor	138, -52, 141	minecraft:stone	null	false
+93	block	138, -52, 140	Block{minecraft:air}
+93	neighbor	137, -52, 139	minecraft:stone	null	false
+93	neighbor	139, -52, 139	minecraft:stone	null	false
+93	neighbor	138, -53, 139	minecraft:stone	null	false
+93	neighbor	138, -51, 139	minecraft:stone	null	false
+93	neighbor	138, -52, 138	minecraft:stone	null	false
+93	neighbor	138, -52, 140	minecraft:stone	null	false
+93	block	138, -52, 139	Block{minecraft:air}
+93	neighbor	138, -52, 139	minecraft:stone	null	false
+93	neighbor	140, -52, 139	minecraft:stone	null	false
+93	neighbor	139, -53, 139	minecraft:stone	null	false
+93	neighbor	139, -51, 139	minecraft:stone	null	false
+93	neighbor	139, -52, 138	minecraft:stone	null	false
+93	neighbor	139, -52, 140	minecraft:stone	null	false
+93	block	139, -52, 139	Block{minecraft:air}
+93	neighbor	138, -52, 138	minecraft:stone	null	false
+93	neighbor	140, -52, 138	minecraft:stone	null	false
+93	neighbor	139, -53, 138	minecraft:stone	null	false
+93	neighbor	139, -51, 138	minecraft:stone	null	false
+93	neighbor	139, -52, 137	minecraft:stone	null	false
+93	neighbor	139, -52, 139	minecraft:stone	null	false
+93	block	139, -52, 138	Block{minecraft:air}
+93	neighbor	140, -52, 138	minecraft:stone	null	false
+93	neighbor	142, -52, 138	minecraft:stone	null	false
+93	neighbor	141, -53, 138	minecraft:stone	null	false
+93	neighbor	141, -51, 138	minecraft:stone	null	false
+93	neighbor	141, -52, 137	minecraft:stone	null	false
+93	neighbor	141, -52, 139	minecraft:stone	null	false
+93	block	141, -52, 138	Block{minecraft:air}
+93	neighbor	139, -52, 140	minecraft:stone	null	false
+93	neighbor	141, -52, 140	minecraft:stone	null	false
+93	neighbor	140, -53, 140	minecraft:stone	null	false
+93	neighbor	140, -51, 140	minecraft:stone	null	false
+93	neighbor	140, -52, 139	minecraft:stone	null	false
+93	neighbor	140, -52, 141	minecraft:stone	null	false
+93	block	140, -52, 140	Block{minecraft:air}

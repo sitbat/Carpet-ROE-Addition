@@ -1,0 +1,3 @@
+[02:22:25] [Server thread/INFO]: System chat: Rule fastBlockEntityTickerRemoval will now default to true
+[19:01:19] [Server thread/INFO]: System chat: current value: true (modified value)
+fastBlockEntityTickerRemoval true

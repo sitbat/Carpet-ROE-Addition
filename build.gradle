@@ -1,0 +1,72 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+group = 'dev.roe.carpet'
+version = "${mod_version}+mc${minecraft_version}"
+
+loom {
+    serverOnlyMinecraftJar()
+}
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    def localCarpet = providers.gradleProperty('carpetJar')
+    implementation(localCarpet.isPresent() ? files(localCarpet.get()) : "maven.modrinth:TQTTVgYE:${carpet_version_id}")
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    inputs.property('version', project.version)
+    filesMatching('fabric.mod.json') {
+        expand(version: project.version)
+    }
+}
+
+sourceSets {
+    verification {
+        compileClasspath += sourceSets.main.compileClasspath
+    }
+}
+
+tasks.register('verificationJar', Jar) {
+    description = 'Builds the isolated server verification mod.'
+    archiveClassifier = 'verification'
+    from(sourceSets.verification.output)
+}
+
+tasks.register('differentialTest', JavaExec) {
+    group = 'verification'
+    description = 'Compares the ticker list against Java 25 ArrayList.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.roe.carpet.addition.collection.BlockEntityTickerListDifferentialTest'
+}
+
+tasks.register('modelBenchmark', JavaExec) {
+    group = 'verification'
+    description = 'Measures list-only deletion and traversal workloads.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.roe.carpet.addition.collection.BlockEntityTickerListModelBenchmark'
+}
+
+tasks.named('test') {
+    // The suite is a standalone Java main and needs no test engine.
+    enabled = false
+    dependsOn('differentialTest')
+}
