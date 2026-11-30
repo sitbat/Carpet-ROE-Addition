@@ -2,6 +2,10 @@
 
 目标为 Minecraft Java 26.3 专用服务端，Fabric Loader 0.20.1、Java 25 和 Carpet 26.3。实机环境还装有 Fabric API 0.165.2+26.3、Lithium 0.26.3、C2ME 0.4.2-alpha.0.116、ServerCore 1.5.20、Carpet TIS Addition 1.83.3。基线、关闭、开启与热切换组均从同一份隔离超平坦世界复制。详见 [运行方法](verification/README.md) 和 [性能与字节码数据](verification/PERFORMANCE.md)。
 
+## 0.1.6 下线命令验证
+
+隔离服通过 `/realplayer <玩家名> kill` 关闭正在打开的 GCA 界面、保存物品并收回假人。存档被外部修改时拒绝收回，目标为已登录的真人时拒绝执行。兼容别名 `despawn` 也通过了保存和收回验证。
+
 ## 0.1.5 离线物品栏会话验证
 
 使用本地 TCP 客户端和 Carpet、Gugle Carpet Addition、Carpet AMS Addition、Carpet TIS Addition、Carpet Org Addition 做隔离测试。测试档案由隔离服提供，模拟官方 UUID 与名称对应关系，未查询真实账号。

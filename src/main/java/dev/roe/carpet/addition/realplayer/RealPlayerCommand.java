@@ -1,5 +1,6 @@
 package dev.roe.carpet.addition.realplayer;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.HashSet;
@@ -20,13 +21,15 @@ public final class RealPlayerCommand {
     private RealPlayerCommand() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        Command<CommandSourceStack> closeSession = context -> despawn(
+                context.getSource(), StringArgumentType.getString(context, "player"));
         dispatcher.register(Commands.literal("realplayer")
                 .requires(RealPlayerSessions::canUse)
                 .then(Commands.argument("player", StringArgumentType.word())
                         .then(Commands.literal("spawn").executes(context -> spawn(
                                 context.getSource(), StringArgumentType.getString(context, "player"))))
-                        .then(Commands.literal("despawn").executes(context -> despawn(
-                                context.getSource(), StringArgumentType.getString(context, "player"))))));
+                        .then(Commands.literal("kill").executes(closeSession))
+                        .then(Commands.literal("despawn").executes(closeSession))));
     }
 
     private static int spawn(CommandSourceStack source, String name) {
