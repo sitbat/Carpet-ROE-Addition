@@ -13,4 +13,7 @@ public final class CarpetRoeSettings {
 
     @Rule(categories = "ROE")
     public static boolean excludeFakePlayersFromPlayerLimit = false;
+
+    @Rule(categories = {"ROE", "command"}, options = {"0", "1", "2", "3", "4", "ops", "true", "false"})
+    public static String commandRealPlayer = "false";
 }

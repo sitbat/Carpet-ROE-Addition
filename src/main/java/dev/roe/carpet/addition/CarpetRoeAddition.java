@@ -2,9 +2,14 @@ package dev.roe.carpet.addition;
 
 import carpet.CarpetExtension;
 import carpet.CarpetServer;
+import com.mojang.brigadier.CommandDispatcher;
+import dev.roe.carpet.addition.realplayer.RealPlayerCommand;
+import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
 import java.util.Map;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.TicketStorage;
@@ -48,6 +53,12 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     @Override
     public void onTick(MinecraftServer server) {
         fastRemoval = CarpetRoeSettings.fastBlockEntityTickerRemoval;
+        RealPlayerSessions.discardClosedViewers();
+    }
+
+    @Override
+    public void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
+        RealPlayerCommand.register(dispatcher);
     }
 
     @Override
@@ -63,7 +74,9 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
                 "carpet.rule.persistentAmsNoteBlockTickets.name", "保存 AMS 音符盒加载票",
                 "carpet.rule.persistentAmsNoteBlockTickets.desc", "随世界保存仍有效的 AMS 音符盒加载票，在重启或回档时恢复剩余时长。",
                 "carpet.rule.excludeFakePlayersFromPlayerLimit.name", "假人不占玩家名额",
-                "carpet.rule.excludeFakePlayersFromPlayerLimit.desc", "检查服务端登录人数上限时只计入真人玩家。开关对后续登录检查立即生效。");
+                "carpet.rule.excludeFakePlayersFromPlayerLimit.desc", "检查服务端登录人数上限时只计入真人玩家。开关对后续登录检查立即生效。",
+                "carpet.rule.commandRealPlayer.name", "离线玩家背包会话",
+                "carpet.rule.commandRealPlayer.desc", "设置 /realplayer 召唤和访问离线玩家物品栏所需的权限。");
     }
 
     public static boolean fastRemovalEnabled() {

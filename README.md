@@ -1,6 +1,6 @@
 # Carpet ROE Addition
 
-为 Minecraft Java 26.3 专用服务端提供 ROE 的 Carpet 规则，包括方块实体更新项移除优化、AMS 音符盒加载票持久化和真人登录名额。
+为 Minecraft Java 26.3 专用服务端提供 Carpet 规则，包括方块实体更新项移除优化、AMS 音符盒加载票持久化、真人登录名额和离线物品栏会话。
 
 ## 安装与使用
 
@@ -45,6 +45,22 @@
 /carpet removeDefault excludeFakePlayersFromPlayerLimit
 ```
 
+### 离线物品栏会话
+
+`commandRealPlayer` 默认关闭，可选 `false`、`true`、`ops`、`0`、`1`、`2`、`3`、`4`。召唤、右键访问、物品操作和收回使用同一套 Carpet 命令权限。`true` 和 `0` 允许普通玩家操作。
+
+```text
+/carpet setDefault commandRealPlayer ops
+/realplayer ExamplePlayer spawn
+/realplayer ExamplePlayer despawn
+```
+
+账号名通过官方档案服务解析，目标需要有对应正版 UUID 的本服玩家存档。假人在执行命令的坐标和维度生成。真人在线或正在进入服务器时，召唤会被拒绝。
+
+取物需要安装 Gugle Carpet Addition 并启用 `openFakePlayerInventory`。`openFakePlayerEnderChest` 控制潜行右键时打开末影箱。专用会话可以拿放物品、装备及末影箱内容，GCA 面板的动作按钮被禁用。
+
+自动存档和会话结束只将物品变更合并回目标存档。真人登录时，服务器先回收假人并保存物品，再从真人原来的下线维度、坐标和朝向进服。存档写入异常会记到服务端日志并阻止此次交接。
+
 ## 实现与兼容性
 
 每个服务端维度在构造时安装一张支持热切换的活跃 ticker 列表。启用后，通过可移动间隙当场按位置删除当前条目。关闭后首次普通删除会按需整理间隙，再逐项搬运。切换只改算法开关，保持列表对象和条目顺序。方块实体 tick、pending 合并与存档沿用原版流程。
@@ -61,6 +77,6 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 .\gradlew.bat verificationJar
 ```
 
-Linux 或 macOS 用 `./gradlew` 替换 `.\gradlew.bat`。`build` 执行 `ArrayList` 差分测试并产出 `build/libs/carpet-roe-addition-0.1.4+mc26.3.jar`。若使用本地的官方 Carpet 26.3 JAR，可传入 `-PcarpetJar=<路径>`。`verificationJar` 产出专用于隔离实机的探针 JAR，部署时只需发行 JAR。
+Linux 或 macOS 用 `./gradlew` 替换 `.\gradlew.bat`。`build` 执行 `ArrayList` 差分测试并产出 `build/libs/carpet-roe-addition-0.1.5+mc26.3.jar`。若使用本地的官方 Carpet 26.3 JAR，可传入 `-PcarpetJar=<路径>`。`verificationJar` 产出专用于隔离实机的探针 JAR，部署时只需发行 JAR。
 
-隔离 Fabric 对照覆盖活塞与 B36、TNT 复制、热切换和保存重启。ROE 世吞存档逐刻对照和 Apple M6 性能仍待验证。 [验证记录](VERIFICATION.md) · [隔离服复现方法](verification/README.md)
+隔离 Fabric 对照覆盖活塞与 B36、TNT 复制、热切换和保存重启。实际世吞存档的逐刻对照和 Apple M6 性能仍待验证。 [验证记录](VERIFICATION.md) · [隔离服复现方法](verification/README.md)

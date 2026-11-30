@@ -74,4 +74,4 @@
 
 用 `python verification/inspect_ticks.py <测试目录>/roe-verification.tsv` 计算平均、P95 和测量窗口。再将该窗口传给 `python verification/summarize_jfr.py <测试目录>/profile.jfr --start-ms <起始> --end-ms <结束>`。用 `python verification/compare_tick_bytecode.py <基线 Level.class> <各实验 Level.class>` 比较各目录下 `.mixin.out/class/net/minecraft/world/level/Level.class`。
 
-这组服务端结果来自本地合成负载。ROE 世吞启动前存档的逐刻对照以及 Apple M6 的 MSPT、分配与 JFR 复测仍待验证。
+这组服务端结果来自本地合成负载。实际世吞启动前存档的逐刻对照以及 Apple M6 的 MSPT、分配与 JFR 复测仍待验证。
