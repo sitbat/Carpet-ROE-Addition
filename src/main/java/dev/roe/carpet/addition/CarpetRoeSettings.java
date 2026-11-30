@@ -7,4 +7,10 @@ public final class CarpetRoeSettings {
 
     @Rule(categories = "ROE")
     public static boolean fastBlockEntityTickerRemoval = false;
+
+    @Rule(categories = "ROE")
+    public static boolean persistentAmsNoteBlockTickets = false;
+
+    @Rule(categories = "ROE")
+    public static boolean excludeFakePlayersFromPlayerLimit = false;
 }

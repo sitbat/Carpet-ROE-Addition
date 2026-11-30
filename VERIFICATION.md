@@ -2,6 +2,24 @@
 
 目标为 Minecraft Java 26.3 专用服务端，Fabric Loader 0.20.1、Java 25 和 Carpet 26.3。实机环境还装有 Fabric API 0.165.2+26.3、Lithium 0.26.3、C2ME 0.4.2-alpha.0.116、ServerCore 1.5.20、Carpet TIS Addition 1.83.3。基线、关闭、开启与热切换组均从同一份隔离超平坦世界复制。详见 [运行方法](verification/README.md) 和 [性能与字节码数据](verification/PERFORMANCE.md)。
 
+## 0.1.4 假人名额验证
+
+在 `max-players=2` 的 26.3 隔离服上，用两个 Carpet `/player <名字> spawn` 假人和本地 TCP 客户端测试实际进服。
+
+- 对照组和规则默认关闭组均拒绝真人进服。热开启后，两名真人和两名假人同时在线，第三名真人收到原版满员提示。
+- 将一名真人设为 `shadow` 后释放一个名额。补位的真人离线后，原账号可以重连接管自己的 shadow，重新计入真人名额。
+- 热关闭时，已在线的真人继续运行。开启和关闭均立即影响后续登录。`setDefault` 将启用状态写入 `world/carpet.conf`。
+- 重新通过了 0.1.3 规则的热切、正常重启和备份回档隔离服测试。
+
+## 0.1.3 AMS 音符盒加载票验证
+
+隔离服使用与 ROE Survival 现服 SHA-256 相同的 Carpet AMS Addition v26.4-beta.3 JAR。音符盒上方一格放骨块，加载范围为 3×3，时长为 300 游戏刻。撤销搭建时的 `forceload` 后，用装置所在区块的计分器验证其是否继续 tick。
+
+- 热开启后立即执行 `save-all flush`，已存在的音符盒票写入原版 `chunk_tickets.dat`，记录剩余 297 刻。热关闭再保存，票从该文件移除，原票继续运行直到超时。
+- 采用现服 Prime Backup 的 `save-off`、`save-all flush` 和 `save-on` 顺序，随后用 Prime Backup v1.14.0 创建备份并恢复到关闭了时钟的世界。恢复后的票据存档和 `carpet.conf` 与备份时一致。隔离服开机后全程无人上线，无强制加载，计分器在 1,280 刻内从 1,145 增至 2,427，超过四次原票时长，音符盒仍在续票。
+- 运行中的装置只执行正常 `stop` 再重启，区块继续运行超过 680 刻。将同一备份里的规则设为关闭再开服，旧票未加载区块，随后保存清掉了对应记录。
+- 未安装 AMS 时，原版强制加载照常保存和恢复。AMS v26.3.1 自带的音符盒票持久化在 ROE 规则关闭时仍然有效。
+
 ## 0.1.2 中文菜单验证
 
 隔离服在默认 `en_us` 和切换到 `zh_cn` 后，均通过 `/carpet list ROE` 验证中文名称，并在规则详情看到中文说明和 `[ROE]` 分类。两种语言下都验证了双向热切换。`Level.tickBlockEntities()` 的规范化字节码与基线一致。 [控制台记录](verification/evidence/native-0.1.2.log)

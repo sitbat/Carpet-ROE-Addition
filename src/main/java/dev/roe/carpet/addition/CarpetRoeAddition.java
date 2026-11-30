@@ -6,6 +6,8 @@ import java.util.Map;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.TicketStorage;
 
 public final class CarpetRoeAddition implements ModInitializer, CarpetExtension {
     public static final String ID = "carpet-roe-addition";
@@ -24,6 +26,18 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     @Override
     public void onGameStarted() {
         CarpetServer.settingsManager.parseSettingsClass(CarpetRoeSettings.class);
+        CarpetServer.settingsManager.registerRuleObserver((source, rule, input) -> {
+            if (source == null || !rule.name().equals("persistentAmsNoteBlockTickets")) {
+                return;
+            }
+            // A save-all flush immediately after a toggle must encode the new policy.
+            for (ServerLevel level : source.getServer().getAllLevels()) {
+                TicketStorage storage = level.getChunkSource().getDataStorage().get(TicketStorage.TYPE);
+                if (storage != null) {
+                    storage.setDirty();
+                }
+            }
+        });
     }
 
     @Override
@@ -45,7 +59,11 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     public Map<String, String> canHasTranslations(String language) {
         return Map.of(
                 "carpet.rule.fastBlockEntityTickerRemoval.name", "方块实体更新项移除优化",
-                "carpet.rule.fastBlockEntityTickerRemoval.desc", "减少清理失效方块实体更新项时的数组搬运。开关在下一次世界更新前生效。");
+                "carpet.rule.fastBlockEntityTickerRemoval.desc", "减少清理失效方块实体更新项时的数组搬运。开关在下一次世界更新前生效。",
+                "carpet.rule.persistentAmsNoteBlockTickets.name", "保存 AMS 音符盒加载票",
+                "carpet.rule.persistentAmsNoteBlockTickets.desc", "随世界保存仍有效的 AMS 音符盒加载票，在重启或回档时恢复剩余时长。",
+                "carpet.rule.excludeFakePlayersFromPlayerLimit.name", "假人不占玩家名额",
+                "carpet.rule.excludeFakePlayersFromPlayerLimit.desc", "检查服务端登录人数上限时只计入真人玩家。开关对后续登录检查立即生效。");
     }
 
     public static boolean fastRemovalEnabled() {
