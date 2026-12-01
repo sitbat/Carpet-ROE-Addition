@@ -12,13 +12,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
-import net.minecraft.world.item.ItemCooldowns;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -51,11 +50,6 @@ public abstract class CheckpointActionPackMixin implements FakePlayerCheckpoint.
     }
 
     @Override
-    public boolean roe$isBreakingBlock() {
-        return isHittingBlock || curBlockDamageMP != 0;
-    }
-
-    @Override
     public CompoundTag roe$captureActions() {
         CompoundTag snapshot = new CompoundTag();
         ListTag pending = new ListTag();
@@ -75,6 +69,11 @@ public abstract class CheckpointActionPackMixin implements FakePlayerCheckpoint.
         }
         snapshot.put("pending", pending);
         snapshot.storeNullable("target", BlockPos.CODEC, currentBlock);
+        snapshot.putBoolean("hitting", isHittingBlock);
+        snapshot.putFloat("block_damage", curBlockDamageMP);
+        if (currentBlock != null && (isHittingBlock || curBlockDamageMP != 0)) {
+            snapshot.put("target_block", NbtUtils.writeBlockState(player.level().getBlockState(currentBlock)));
+        }
         snapshot.putInt("block_hit_delay", blockHitDelay);
         snapshot.putInt("item_use_cooldown", itemUseCooldown);
         snapshot.putBoolean("sneaking", sneaking);
@@ -105,6 +104,9 @@ public abstract class CheckpointActionPackMixin implements FakePlayerCheckpoint.
             restored.put(type, action);
         }
         BlockPos target = snapshot.contains("target") ? snapshot.read("target", BlockPos.CODEC).orElseThrow() : null;
+        boolean hitting = snapshot.getBooleanOr("hitting", false);
+        float blockDamage = snapshot.getFloatOr("block_damage", 0);
+        snapshot.getCompound("target_block").ifPresent(block -> FakePlayerCheckpoint.validateMiningTarget(player.level(), target, block));
         int hitDelay = snapshot.getInt("block_hit_delay").orElseThrow();
         int useDelay = snapshot.getInt("item_use_cooldown").orElseThrow();
         boolean sneak = snapshot.getBoolean("sneaking").orElseThrow();
@@ -117,8 +119,8 @@ public abstract class CheckpointActionPackMixin implements FakePlayerCheckpoint.
             currentBlock = target;
             blockHitDelay = hitDelay;
             itemUseCooldown = useDelay;
-            isHittingBlock = false;
-            curBlockDamageMP = 0;
+            isHittingBlock = hitting;
+            curBlockDamageMP = blockDamage;
             sneaking = sneak;
             sprinting = sprint;
             forward = movementForward;
@@ -144,18 +146,6 @@ public abstract class CheckpointActionPackMixin implements FakePlayerCheckpoint.
         @Accessor("next") int roe$next();
 
         @Accessor("next") void roe$setNext(int value);
-    }
-
-    @Mixin(ServerPlayerGameMode.class)
-    public interface GameModeAccess {
-        @Accessor("isDestroyingBlock") boolean roe$isDestroyingBlock();
-
-        @Accessor("hasDelayedDestroy") boolean roe$hasDelayedDestroy();
-    }
-
-    @Mixin(ItemCooldowns.class)
-    public interface ItemCooldownAccess {
-        @Accessor("cooldowns") Map<?, ?> roe$cooldowns();
     }
 
     @Mixin(value = EntityPlayerMPFake.class, remap = false, priority = 1300)

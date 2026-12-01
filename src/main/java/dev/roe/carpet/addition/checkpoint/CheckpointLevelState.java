@@ -2,7 +2,6 @@ package dev.roe.carpet.addition.checkpoint;
 
 import dev.roe.carpet.addition.mixin.CheckpointBlockEventsAccess;
 import dev.roe.carpet.addition.mixin.CheckpointPistonAccess;
-import dev.roe.carpet.addition.mixin.CheckpointRandomAccess;
 import dev.roe.carpet.addition.mixin.CheckpointTicketAccess;
 import dev.roe.carpet.addition.mixin.CheckpointTickersAccess;
 import java.util.ArrayList;
@@ -25,7 +24,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.Ticket;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
@@ -36,7 +34,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.TickingBlockEntity;
 import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.entity.EntityTickList;
-import net.minecraft.world.level.levelgen.MarsagliaPolarGaussian;
 
 public final class CheckpointLevelState {
     private static final int BLOCK_TICKING_LEVEL = 32;
@@ -127,26 +124,9 @@ public final class CheckpointLevelState {
     }
 
     private static CompoundTag captureRandom(ServerLevel level) {
-        RandomSource source = level.getRandom();
-        CheckpointRandomAccess.Gaussian gaussian = gaussianSource(level, source);
-        long seed = source instanceof CheckpointRandomAccess legacy ? legacy.roe$seed().get()
-                : ((CheckpointRandomAccess.SingleThreaded) source).roe$singleThreadedSeed();
-        CompoundTag saved = new CompoundTag();
-        saved.putLong("seed", seed);
-        saved.putBoolean("has_gaussian", gaussian != null && gaussian.roe$hasNextGaussian());
-        saved.putDouble("gaussian", gaussian == null ? 0 : gaussian.roe$nextGaussian());
+        CompoundTag saved = CheckpointRandomState.capture(level.getRandom());
         saved.putInt("block_positions", ((CheckpointTickersAccess) level).roe$randomBlockPosition());
         return saved;
-    }
-
-    private static CheckpointRandomAccess.Gaussian gaussianSource(ServerLevel level, RandomSource source) {
-        if (source instanceof CheckpointRandomAccess legacy) {
-            return (CheckpointRandomAccess.Gaussian) legacy.roe$gaussianSource();
-        }
-        if (source instanceof CheckpointRandomAccess.SingleThreaded singleThreaded) {
-            return (CheckpointRandomAccess.Gaussian) singleThreaded.roe$singleThreadedGaussianSource();
-        }
-        throw new IllegalStateException("Unsupported random source in " + level.dimension().identifier());
     }
 
     private static ListTag captureTickets(ServerLevel level) {
@@ -196,7 +176,8 @@ public final class CheckpointLevelState {
         private final List<BlockEventData> events = new ArrayList<>();
         private final long[] blockEntityOrder;
         private final Map<UUID, Boolean> entityOrder = new LinkedHashMap<>();
-        private final CompoundTag random;
+        private final Runnable restoreLevelRandom;
+        private final int randomBlockPosition;
         private final CheckpointScheduledTicks.Restore scheduledTicks;
         private final Runnable restoreSpawners;
 
@@ -210,10 +191,11 @@ public final class CheckpointLevelState {
                 }
                 entityOrder.put(new UUID(entry[0], entry[1]), entry[2] == 1);
             }
-            random = saved.getCompound("random").orElseThrow();
+            CompoundTag random = saved.getCompound("random").orElseThrow();
+            restoreLevelRandom = CheckpointRandomState.prepare(level.getRandom(), random);
+            randomBlockPosition = random.getInt("block_positions").orElseThrow();
             restoreSpawners = CheckpointSpawnerState.prepare(level, saved.getCompound("spawners"));
             scheduledTicks = CheckpointScheduledTicks.prepare(level, saved.getCompound("scheduled_ticks").orElseThrow());
-            gaussianSource(level, level.getRandom());
             for (Tag tag : saved.getList("tickets").orElseThrow()) {
                 CompoundTag entry = (CompoundTag) tag;
                 ChunkPos pos = ChunkPos.unpack(entry.getLong("chunk").orElseThrow());
@@ -306,7 +288,8 @@ public final class CheckpointLevelState {
             restoreBlockEntityOrder();
             restoreEntityOrder();
             restoreSpawners.run();
-            restoreRandom();
+            restoreLevelRandom.run();
+            ((CheckpointTickersAccess) level).roe$setRandomBlockPosition(randomBlockPosition);
         }
 
         private void restoreBlockEntityOrder() {
@@ -348,28 +331,5 @@ public final class CheckpointLevelState {
             loaded.values().forEach(tickList::add);
         }
 
-        private void restoreRandom() {
-            RandomSource source = level.getRandom();
-            CheckpointRandomAccess.Gaussian gaussian = gaussianSource(level, source);
-            long seed = random.getLong("seed").orElseThrow();
-            boolean hasGaussian = random.getBoolean("has_gaussian").orElseThrow();
-            double nextGaussian = random.getDouble("gaussian").orElseThrow();
-            if (source instanceof CheckpointRandomAccess legacy) {
-                legacy.roe$seed().set(seed);
-            } else {
-                CheckpointRandomAccess.SingleThreaded singleThreaded = (CheckpointRandomAccess.SingleThreaded) source;
-                singleThreaded.roe$setSingleThreadedSeed(seed);
-                if (gaussian == null && hasGaussian) {
-                    MarsagliaPolarGaussian cache = new MarsagliaPolarGaussian(source);
-                    singleThreaded.roe$setSingleThreadedGaussianSource(cache);
-                    gaussian = (CheckpointRandomAccess.Gaussian) cache;
-                }
-            }
-            if (gaussian != null) {
-                gaussian.roe$setHasNextGaussian(hasGaussian);
-                gaussian.roe$setNextGaussian(nextGaussian);
-            }
-            ((CheckpointTickersAccess) level).roe$setRandomBlockPosition(random.getInt("block_positions").orElseThrow());
-        }
     }
 }

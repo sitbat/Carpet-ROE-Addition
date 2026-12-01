@@ -4,8 +4,6 @@ import carpet.CarpetServer;
 import carpet.api.settings.CarpetRule;
 import carpet.fakes.ServerPlayerInterface;
 import carpet.patches.EntityPlayerMPFake;
-import dev.roe.carpet.addition.mixin.CheckpointActionPackMixin.GameModeAccess;
-import dev.roe.carpet.addition.mixin.CheckpointActionPackMixin.ItemCooldownAccess;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -14,17 +12,21 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
 public final class FakePlayerCheckpoint {
@@ -34,8 +36,12 @@ public final class FakePlayerCheckpoint {
         CompoundTag roe$captureActions();
 
         Runnable roe$prepareActions(CompoundTag snapshot);
+    }
 
-        boolean roe$isBreakingBlock();
+    public interface MiningState {
+        CompoundTag roe$captureMining();
+
+        Runnable roe$prepareMining(CompoundTag snapshot);
     }
 
     public static void checkCanCapture(MinecraftServer server) {
@@ -47,17 +53,13 @@ public final class FakePlayerCheckpoint {
             throw new IllegalStateException("Enable GCA fakePlayerResident before checkpointing online fake players.");
         }
         for (EntityPlayerMPFake player : players) {
-            if (player.isSleeping() || player.isUsingItem() || player.containerMenu != player.inventoryMenu) {
-                throw unsupported(player, "sleeping, holding an item-use action, or viewing a container");
+            if (player.isSleeping() || player.containerMenu != player.inventoryMenu) {
+                throw unsupported(player, "sleeping or viewing a container");
             }
-            GameModeAccess gameMode = (GameModeAccess) player.gameMode;
-            if (actionPack(player).roe$isBreakingBlock() || gameMode.roe$isDestroyingBlock()
-                    || gameMode.roe$hasDelayedDestroy()) {
-                throw unsupported(player, "breaking a block");
+            if (player.fishing != null) {
+                throw unsupported(player, "a fishing hook is cast");
             }
-            if (!((ItemCooldownAccess) player.getCooldowns()).roe$cooldowns().isEmpty()) {
-                throw unsupported(player, "waiting for a vanilla item cooldown");
-            }
+            OrgFakePlayerCheckpoint.checkCanCapture(player);
             Entity vehicle = player.getVehicle();
             if (player.isVehicle() || (vehicle != null && (!(vehicle instanceof AbstractMinecart)
                     || vehicle.isPassenger() || vehicle.getPassengers().size() != 1))) {
@@ -83,6 +85,11 @@ public final class FakePlayerCheckpoint {
             snapshot.putFloat("head_yaw", player.getYHeadRot());
             snapshot.putFloat("body_yaw", player.yBodyRot);
             snapshot.put("actions", actionPack(player).roe$captureActions());
+            snapshot.put("item_state", FakePlayerItemState.capture(player));
+            snapshot.put("mining", ((MiningState) player.gameMode).roe$captureMining());
+            snapshot.put("actor_random", CheckpointRandomState.capture(player.getRandom()));
+            GcaFakePlayerCheckpoint.capture(player, snapshot);
+            OrgFakePlayerCheckpoint.capture(player, snapshot);
             Entity vehicle = player.getVehicle();
             if (vehicle != null) {
                 CompoundTag mount = captureMotion(vehicle);
@@ -158,6 +165,12 @@ public final class FakePlayerCheckpoint {
         float bodyYaw = entry.getFloat("body_yaw").orElseThrow();
         Runnable restoreActions = actionPack(player).roe$prepareActions(entry.getCompound("actions").orElseThrow());
         Runnable restoreVehicle = prepareVehicle(player, entry);
+        Runnable restoreItems = entry.getCompound("item_state").map(state -> FakePlayerItemState.prepare(player, state)).orElse(() -> {});
+        Runnable restoreMining = entry.getCompound("mining").map(((MiningState) player.gameMode)::roe$prepareMining).orElse(() -> {});
+        Runnable restoreRandom = entry.getCompound("actor_random")
+                .map(state -> CheckpointRandomState.prepare(player.getRandom(), state)).orElse(() -> {});
+        Runnable restoreGca = GcaFakePlayerCheckpoint.prepare(player, entry);
+        Runnable restoreOrg = OrgFakePlayerCheckpoint.prepare(player, entry);
         return () -> {
             restoreVehicle.run();
             player.setPose(pose);
@@ -165,7 +178,12 @@ public final class FakePlayerCheckpoint {
             playerMotion.apply(player);
             player.setYHeadRot(headYaw);
             player.setYBodyRot(bodyYaw);
+            restoreItems.run();
+            restoreMining.run();
             restoreActions.run();
+            restoreGca.run();
+            restoreOrg.run();
+            restoreRandom.run();
         };
     }
 
@@ -214,6 +232,19 @@ public final class FakePlayerCheckpoint {
 
     private static IllegalStateException unsupported(ServerPlayer player, String reason) {
         return new IllegalStateException("Cannot checkpoint " + player.getPlainTextName() + " while " + reason + ".");
+    }
+
+    public static void validateMiningTarget(ServerLevel level, BlockPos pos, CompoundTag block) {
+        if (pos == null) {
+            throw new IllegalStateException("Checkpoint has no position for an active mining target");
+        }
+        ChunkPos chunk = ChunkPos.unpack(ChunkPos.pack(pos));
+        if (level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) == null) {
+            throw new IllegalStateException("Mining target chunk is not ready at " + pos.toShortString());
+        }
+        if (!block.equals(NbtUtils.writeBlockState(level.getBlockState(pos)))) {
+            throw new IllegalStateException("Mining target block differs at " + pos.toShortString());
+        }
     }
 
     private static boolean residencyEnabled() {
