@@ -21,6 +21,8 @@
     "CheckpointRandomAccess$SingleThreaded",
     "CheckpointScheduledTicksAccess",
     "CheckpointServerMixin",
+    "CheckpointSpawnerAccess",
+    "CheckpointSpawnerAccess$LevelAccess",
     "CheckpointSubTickAccess",
     "CheckpointTicketAccess",
     "CheckpointTicketTypeMixin",

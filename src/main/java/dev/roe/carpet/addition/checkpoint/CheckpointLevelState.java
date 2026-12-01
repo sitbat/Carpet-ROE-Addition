@@ -61,6 +61,7 @@ public final class CheckpointLevelState {
             state.putLongArray("block_entity_order", tickerPositions.stream().mapToLong(BlockPos::asLong).toArray());
             state.put("entity_order", captureEntityOrder(level));
             state.put("random", captureRandom(level));
+            state.put("spawners", CheckpointSpawnerState.capture(level));
             state.put("scheduled_ticks", CheckpointScheduledTicks.capture(level));
             state.put("tickets", captureTickets(level));
             levels.add(state);
@@ -197,6 +198,7 @@ public final class CheckpointLevelState {
         private final Map<UUID, Boolean> entityOrder = new LinkedHashMap<>();
         private final CompoundTag random;
         private final CheckpointScheduledTicks.Restore scheduledTicks;
+        private final Runnable restoreSpawners;
 
         private DimensionRestore(ServerLevel level, CompoundTag saved) {
             this.level = level;
@@ -209,6 +211,7 @@ public final class CheckpointLevelState {
                 entityOrder.put(new UUID(entry[0], entry[1]), entry[2] == 1);
             }
             random = saved.getCompound("random").orElseThrow();
+            restoreSpawners = CheckpointSpawnerState.prepare(level, saved.getCompound("spawners"));
             scheduledTicks = CheckpointScheduledTicks.prepare(level, saved.getCompound("scheduled_ticks").orElseThrow());
             gaussianSource(level, level.getRandom());
             for (Tag tag : saved.getList("tickets").orElseThrow()) {
@@ -302,6 +305,7 @@ public final class CheckpointLevelState {
             scheduledTicks.restore();
             restoreBlockEntityOrder();
             restoreEntityOrder();
+            restoreSpawners.run();
             restoreRandom();
         }
 

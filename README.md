@@ -74,6 +74,8 @@
 
 随后从同一存档目录启动服务端。恢复期间主线程继续处理区块和常驻假人加载，游戏模拟及假人动作保持暂停。检查点随世界存档保存，包含待执行的方块事件、活动区块内的计划方块刻和流体刻、移动活塞进度、实体和方块实体的运行顺序、世界随机状态及假人动作状态。区块和假人全部就绪后自动继续。临时加载票在恢复后提供约 200 刻的过渡时间，持续运行仍由常驻假人、持久化加载器或原版强加载提供加载范围。
 
+检查点保留幻翼、巡逻队和猫的原版生成计时，避免开服时提前尝试生成并额外消耗世界随机数。
+
 在线的普通假人需要 Gugle Carpet Addition 的 `fakePlayerResident`。检查点支持徒步假人及单独乘坐矿车的假人。检查到假人正在挖掘、持续使用物品、查看容器或处于暂不支持的乘客关系时，检查点停服会报出对象并继续运行。`/realplayer` 临时物品栏会话按正常停服流程收回。
 
 恢复超时时用 `/checkpointRestart status` 查看依赖，处理后用 `/checkpointRestart retry` 继续等待。管理员可用 `/checkpointRestart cancel` 丢弃这次检查点并恢复普通模拟。回档续跑需要把这次检查点和同次关服产生的世界存档一起备份。普通 `stop` 仍走原版保存流程，进程异常退出后的恢复范围取决于最后一次成功写入的世界存档。其他模组仅保存在内存里的自定义状态需要各自提供跨进程恢复。
@@ -96,6 +98,6 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 .\gradlew.bat verificationJar
 ```
 
-Linux 或 macOS 用 `./gradlew` 替换 `.\gradlew.bat`。`build` 执行 `ArrayList` 差分测试并产出 `build/libs/carpet-roe-addition-0.1.7+mc26.3.jar`。若使用本地的官方 Carpet 26.3 JAR，可传入 `-PcarpetJar=<路径>`。`verificationJar` 产出专用于隔离实机的探针 JAR，部署时只需发行 JAR。
+Linux 或 macOS 用 `./gradlew` 替换 `.\gradlew.bat`。`build` 执行 `ArrayList` 差分测试并产出 `build/libs/carpet-roe-addition-0.1.8+mc26.3.jar`。若使用本地的官方 Carpet 26.3 JAR，可传入 `-PcarpetJar=<路径>`。`verificationJar` 产出专用于隔离实机的探针 JAR，部署时只需发行 JAR。
 
 隔离 Fabric 对照覆盖活塞与 B36、TNT 复制、热切换和保存重启。实际世吞存档的逐刻对照和 Apple M6 性能仍待验证。 [验证记录](VERIFICATION.md) · [隔离服复现方法](verification/README.md)
