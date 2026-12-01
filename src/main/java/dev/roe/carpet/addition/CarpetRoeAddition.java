@@ -3,6 +3,7 @@ package dev.roe.carpet.addition;
 import carpet.CarpetExtension;
 import carpet.CarpetServer;
 import com.mojang.brigadier.CommandDispatcher;
+import dev.roe.carpet.addition.checkpoint.CheckpointRestart;
 import dev.roe.carpet.addition.realplayer.RealPlayerCommand;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
 import java.util.Map;
@@ -59,6 +60,7 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     @Override
     public void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         RealPlayerCommand.register(dispatcher);
+        CheckpointRestart.register(dispatcher);
     }
 
     @Override
@@ -76,7 +78,9 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
                 "carpet.rule.excludeFakePlayersFromPlayerLimit.name", "假人不占玩家名额",
                 "carpet.rule.excludeFakePlayersFromPlayerLimit.desc", "检查服务端登录人数上限时只计入真人玩家。开关对后续登录检查立即生效。",
                 "carpet.rule.commandRealPlayer.name", "离线玩家背包会话",
-                "carpet.rule.commandRealPlayer.desc", "设置 /realplayer 召唤和访问离线玩家物品栏所需的权限。");
+                "carpet.rule.commandRealPlayer.desc", "设置 /realplayer 召唤和访问离线玩家物品栏所需的权限。",
+                "carpet.rule.checkpointRestart.name", "检查点重启",
+                "carpet.rule.checkpointRestart.desc", "在游戏刻结束时保存支持的运行状态，等区块和常驻假人就绪后恢复。");
     }
 
     public static boolean fastRemovalEnabled() {

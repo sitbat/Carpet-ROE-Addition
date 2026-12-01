@@ -4,6 +4,7 @@ import carpet.patches.EntityPlayerMPFake;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.roe.carpet.addition.CarpetRoeSettings;
+import dev.roe.carpet.addition.checkpoint.CheckpointRestart;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
 import java.net.SocketAddress;
 import java.util.List;
@@ -61,9 +62,17 @@ abstract class PlayerListMixin {
         }
     }
 
+    @Inject(method = "canPlayerLogin", at = @At("HEAD"), cancellable = true)
+    private void roe$waitForCheckpointBeforeLogin(SocketAddress address, NameAndId profile,
+                                                  CallbackInfoReturnable<Component> cir) {
+        if (CheckpointRestart.isPaused(((PlayerList) (Object) this).getServer())) {
+            cir.setReturnValue(Component.literal("The server is restoring a restart checkpoint. Please reconnect shortly."));
+        }
+    }
+
     @Inject(method = "save", at = @At("HEAD"), cancellable = true)
     private void roe$saveManagedInventory(ServerPlayer player, CallbackInfo ci) {
-        if (RealPlayerSessions.saveManaged(player)) {
+        if (CheckpointRestart.isRecovering(((PlayerList) (Object) this).getServer()) || RealPlayerSessions.saveManaged(player)) {
             ci.cancel();
         }
     }
