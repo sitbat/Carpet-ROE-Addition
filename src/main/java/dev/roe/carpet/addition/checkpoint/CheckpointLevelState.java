@@ -86,8 +86,11 @@ public final class CheckpointLevelState {
         Set<BlockPos> positions = new LinkedHashSet<>();
         for (List<TickingBlockEntity> list : List.of(access.roe$blockEntityTickers(), access.roe$pendingBlockEntityTickers())) {
             for (TickingBlockEntity ticker : list) {
-                if (!ticker.isRemoved() && level.shouldTickBlocksAt(ChunkPos.pack(ticker.getPos()))) {
-                    positions.add(ticker.getPos().immutable());
+                if (!ticker.isRemoved()) {
+                    BlockPos pos = ticker.getPos();
+                    if (pos != null && level.shouldTickBlocksAt(ChunkPos.pack(pos))) {
+                        positions.add(pos.immutable());
+                    }
                 }
             }
         }
@@ -310,7 +313,9 @@ public final class CheckpointLevelState {
             for (List<TickingBlockEntity> tickers : List.of(active, pending)) {
                 for (TickingBlockEntity ticker : tickers) {
                     if (!ticker.isRemoved()) {
-                        byPosition.computeIfAbsent(ticker.getPos().asLong(), pos -> new ArrayList<>()).add(ticker);
+                        // Sleeping tickers can have no position until they are rebound.
+                        BlockPos pos = ticker.getPos();
+                        byPosition.computeIfAbsent(pos == null ? null : pos.asLong(), key -> new ArrayList<>()).add(ticker);
                     }
                 }
             }
