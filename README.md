@@ -100,4 +100,4 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 
 Linux 或 macOS 用 `./gradlew` 替换 `.\gradlew.bat`。`build` 执行 `ArrayList` 差分测试并产出 `build/libs/carpet-roe-addition-0.1.8+mc26.3.jar`。若使用本地的官方 Carpet 26.3 JAR，可传入 `-PcarpetJar=<路径>`。`verificationJar` 产出专用于隔离实机的探针 JAR，部署时只需发行 JAR。
 
-隔离 Fabric 对照覆盖活塞与 B36、TNT 复制、热切换和保存重启。实际世吞存档的逐刻对照和 Apple M6 性能仍待验证。 [验证记录](VERIFICATION.md) · [隔离服复现方法](verification/README.md)
+隔离 Fabric 对照覆盖活塞与 B36、TNT 复制、热切换、保存重启和世吞检查点。Apple M6 上的负载性能仍待验证。 [验证记录](VERIFICATION.md) · [隔离服复现方法](verification/README.md)
