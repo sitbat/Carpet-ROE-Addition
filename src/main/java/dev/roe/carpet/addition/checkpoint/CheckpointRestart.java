@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.logging.LogUtils;
 import dev.roe.carpet.addition.CarpetRoeSettings;
 import dev.roe.carpet.addition.command.RoeCommandFeedback;
+import dev.roe.carpet.addition.mixin.CheckpointPoiStorageAccess;
 import dev.roe.carpet.addition.mixin.RoeCommandSourceAccess;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
 import java.io.BufferedInputStream;
@@ -24,6 +25,7 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 import net.minecraft.ChatFormatting;
@@ -63,6 +65,7 @@ public final class CheckpointRestart {
     private final MinecraftServer server;
     private final Path file;
     private volatile StopRequest requestedStop;
+    private OnlineCheckpointStage.Request requestedBackup;
     private Snapshot saved;
     private ListTag fakePlayers;
     private List<CheckpointLevelState.DimensionRestore> dimensions;
@@ -106,6 +109,7 @@ public final class CheckpointRestart {
                         .then(Commands.argument("requestId", StringArgumentType.word())
                                 .executes(context -> managedProbe(context.getSource(),
                                         StringArgumentType.getString(context, "requestId"))))));
+        OnlineCheckpointStage.register(dispatcher, CheckpointRestart::isDedicatedConsole);
     }
 
     private static boolean hasCheckpointCommands(CommandSourceStack source) {
@@ -247,7 +251,20 @@ public final class CheckpointRestart {
             job.stopAtBoundary();
         } else if (job.recovering && job.failure == null) {
             job.pollRecovery();
+        } else if (job.requestedBackup != null) {
+            job.backupAtBoundary();
         }
+    }
+
+    static boolean requestOnlineBackup(MinecraftServer server, OnlineCheckpointStage.Request request) {
+        CheckpointRestart job = current;
+        if (job == null || job.server != server || !server.isRunning()
+                || (request.mode() == OnlineCheckpointStage.Mode.CHECKPOINT && !CarpetRoeSettings.checkpointRestart)
+                || job.paused || job.requestedStop != null || job.requestedBackup != null) {
+            return false;
+        }
+        job.requestedBackup = request;
+        return true;
     }
 
     /** Returns null when the vanilla StopCommand should execute without changes. */
@@ -345,7 +362,7 @@ public final class CheckpointRestart {
     private static int requestStop(CommandSourceStack source, String requestId) {
         CheckpointRestart job = current;
         if (!CarpetRoeSettings.checkpointRestart || job == null || job.server != source.getServer()
-                || job.paused || job.requestedStop != null || !job.server.isRunning()) {
+                || job.paused || job.requestedStop != null || job.requestedBackup != null || !job.server.isRunning()) {
             String reason = requestId != null && (job == null || job.server != source.getServer())
                     ? "Checkpoint stop is unavailable while the server is starting."
                     : "A checkpoint stop is not available.";
@@ -728,7 +745,7 @@ public final class CheckpointRestart {
         UUID batch = UUID.randomUUID();
         Path temporary = Files.createTempFile(file.getParent(), "restart-checkpoint-", ".tmp");
         try {
-            writeSnapshot(temporary, batch);
+            writeSnapshot(temporary, captureSnapshot(batch));
             ListTag actors = verifySnapshot(temporary, batch);
             RealPlayerSessions.protectBeforeCheckpointStop(server);
             saveWorld(batch);
@@ -744,6 +761,51 @@ public final class CheckpointRestart {
                 exception.addSuppressed(cleanup);
             }
             throw exception;
+        }
+    }
+
+    private void backupAtBoundary() {
+        OnlineCheckpointStage.Request request = requestedBackup;
+        long started = System.nanoTime();
+        long saveMillis = 0;
+        try {
+            requireFreeMarkerPath();
+            request.requireTimeRemaining();
+            if (RealPlayerSessions.hasActiveSession(server)) {
+                throw new IOException("An active /realplayer inventory session prevents a stable online backup.");
+            }
+            UUID batch = null;
+            CompoundTag snapshot = null;
+            if (request.mode() == OnlineCheckpointStage.Mode.CHECKPOINT) {
+                FakePlayerCheckpoint.checkCanCapture(server);
+                batch = UUID.randomUUID();
+                snapshot = captureSnapshot(batch);
+            }
+            request.requireTimeRemaining();
+            long saveStarted = System.nanoTime();
+            try {
+                // This runs on the server thread at the same boundary as the state capture.
+                // The native forced flush drains world and player writes without toggling save-off.
+                saveWorld(batch);
+            } finally {
+                saveMillis = OnlineCheckpointStage.elapsedMillis(saveStarted);
+            }
+            if (!server.isRunning()) {
+                throw new IOException("The server started shutting down during the backup save.");
+            }
+            request.requireTimeRemaining();
+            if (snapshot != null) {
+                var actors = snapshot.getList("fake_players").orElseThrow();
+                GcaResidencyCheckpoint.verifySavedResidents(server, actors);
+            }
+            OnlineCheckpointStage.Result result = OnlineCheckpointStage.stage(request, batch, snapshot);
+            OnlineCheckpointStage.ready(request, result, OnlineCheckpointStage.elapsedMillis(started), saveMillis);
+        } catch (IOException | TimeoutException | RuntimeException exception) {
+            LOGGER.warn("Online backup could not obtain a stable stage", CheckpointBlocker.forLog(exception));
+            OnlineCheckpointStage.reject(request, OnlineCheckpointStage.elapsedMillis(started), saveMillis,
+                    "Online backup staging failed: " + exception.getMessage());
+        } finally {
+            requestedBackup = null;
         }
     }
 
@@ -783,6 +845,14 @@ public final class CheckpointRestart {
             boolean saved;
             try {
                 saved = server.saveEverything(true, true, true);
+                if (saved) {
+                    // Vanilla queues POI writes in flushAll but only joins the terrain and entity workers.
+                    // Keep the failure observer active until the separate POI workers drain.
+                    for (var level : server.getAllLevels()) {
+                        var poi = (CheckpointPoiStorageAccess) level.getPoiManager();
+                        poi.roe$poiStorage().synchronize(true).join();
+                    }
+                }
             } catch (RuntimeException exception) {
                 failures.verify();
                 throw exception;
@@ -796,23 +866,27 @@ public final class CheckpointRestart {
             saveFailures = null;
             writingBatch = null;
         }
-        // Vanilla can log level.dat I/O errors without failing saveEverything.
+        // Verify that the written level.dat decodes, and verify its batch for a checkpoint save.
         CheckpointSaveBatch.verifySaved(server, batch);
     }
 
-    private void writeSnapshot(Path temporary, UUID batch) throws IOException {
+    private CompoundTag captureSnapshot(UUID batch) {
         CompoundTag snapshot = new CompoundTag();
         snapshot.putInt("format", FORMAT);
         snapshot.putString(CheckpointSaveBatch.MARKER_TAG, batch.toString());
         snapshot.put("levels", CheckpointLevelState.capture(server, NBT_LIMIT));
         snapshot.put("fake_players", FakePlayerCheckpoint.capture(server));
+        return snapshot;
+    }
+
+    static void writeSnapshot(Path temporary, CompoundTag snapshot) throws IOException {
         NbtIo.writeCompressed(snapshot, temporary);
         try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE)) {
             channel.force(true);
         }
     }
 
-    private static ListTag verifySnapshot(Path temporary, UUID expectedBatch) throws IOException {
+    static ListTag verifySnapshot(Path temporary, UUID expectedBatch) throws IOException {
         try {
             Snapshot snapshot = read(temporary, false);
             if (!expectedBatch.equals(snapshot.saveBatch())) {

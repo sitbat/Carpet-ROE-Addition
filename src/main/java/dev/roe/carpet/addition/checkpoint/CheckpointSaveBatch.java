@@ -118,7 +118,7 @@ public final class CheckpointSaveBatch {
         }
     }
 
-    private static void readMatchingData(Path path, UUID expected) throws IOException {
+    static void readMatchingData(Path path, UUID expected) throws IOException {
         CompoundTag root;
         try (var bytes = Files.newInputStream(path);
              var gzip = new GZIPInputStream(bytes);
@@ -131,8 +131,8 @@ public final class CheckpointSaveBatch {
             throw new CheckpointBlocker.Io("Could not read the world save batch from " + path.getFileName(),
                     "无法读取世界存档的保存批次。请检查文件及访问权限。路径 " + path, exception);
         }
-        String onDisk = root.getCompound("Data").map(data -> data.getStringOr(LEVEL_TAG, "")).orElse("");
-        if (!expected.toString().equals(onDisk)) {
+        CompoundTag data = root.getCompound("Data").orElseThrow(() -> new IOException("Missing world data in " + path.getFileName()));
+        if (expected != null && !expected.toString().equals(data.getStringOr(LEVEL_TAG, ""))) {
             throw new CheckpointBlocker.Io("Checkpoint save batch does not match " + path.getFileName(),
                     "世界存档与检查点批次不符。请检查保存是否完整、文件是否成套。路径 " + path);
         }

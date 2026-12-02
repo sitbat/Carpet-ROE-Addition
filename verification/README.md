@@ -1,6 +1,6 @@
 # 隔离服逐刻验证
 
-本目录提供 ticker 列表验证探针、隔离服启动脚本和轨迹比较工具。开发入口见 [AGENTS.md](../AGENTS.md)，规则用法与各版本验收结果见 [项目说明](../README.md) 和 [验证记录](../VERIFICATION.md)。
+本目录提供 ticker 列表验证探针、隔离服启动脚本和轨迹比较工具。 [仓库指南](../AGENTS.md) · [规则手册](../docs/rules.md) · [逐版本验证记录](../VERIFICATION.md)
 
 ## 准备环境
 

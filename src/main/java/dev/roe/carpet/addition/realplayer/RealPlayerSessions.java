@@ -61,6 +61,10 @@ public final class RealPlayerSessions {
         return sessionOf(player) != null;
     }
 
+    public static boolean hasActiveSession(MinecraftServer server) {
+        return SESSIONS.values().stream().anyMatch(session -> session.player.level().getServer() == server);
+    }
+
     public static boolean hasPendingRecovery(MinecraftServer server, UUID owner) {
         return RealPlayerRecovery.hasPending(server, owner);
     }

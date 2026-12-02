@@ -1,6 +1,11 @@
 # 检查点重启操作手册
 
-`checkpointRestart` 是默认关闭的实验性规则，用于同一世界的计划停服和冷启动。拥有原版停服权限的管理员可以用它在完整游戏刻结束时保存支持的机器运行状态。
+`checkpointRestart` 是默认关闭的实验性规则。拥有原版停服权限的管理员可以在完整游戏刻结束时保存受支持的机器运行状态，正常关闭服务器，再从同一份世界存档冷启动。
+
+> [!WARNING]
+> 实验性检查点可能导致服务器崩溃、世界存档损坏或数据丢失。机器的时序、假人的动作与物品栏、加载器及其他模组状态都可能恢复不完整。使用前先独立保存一份完整的服务器备份，包含世界、配置和相关模组的数据，再在与正式服环境相同的隔离副本上演练停服、恢复和故障处理。
+
+计划停服把启动时会读取的检查点标记写在当前世界中。Prime Backup 联动在服务器运行时捕获独立的文件视图，将待恢复数据保存在备份点内。回档时可选按原生方式加载世界，或从同一备份点恢复受支持的运行状态。 [Prime Backup 在线检查点与回档](prime-backup-checkpoint.md)
 
 ## 计划停服
 
@@ -36,7 +41,7 @@
 
 ### MCDReforged
 
-配套 [Carpet ROE Checkpoint Stop](../mcdr/roe_checkpoint_stop.py) 支持 MCDReforged 2.15.7 和 2.16.2。先为 Minecraft 安装含 `checkpointReplaceStop` 的候选 JAR。把 `roe_checkpoint_stop.py` 放进 MCDR 的 `plugins/`，执行 `!!MCDR plugin load roe_checkpoint_stop.py`，或启动 MCDR 自动加载。插件使用 MCDR 已有的 `vanilla_handler` 和标准输入输出，适用于该 handler 的 `stop` 命令。MCDR 版本或内置入口失配时，插件记录诊断并保留 MCDR 自带行为。
+普通 MCDR 停服命令可接入 Carpet ROE Checkpoint Stop，支持 MCDReforged 2.15.7 和 2.16.2。先为 Minecraft 安装包含 `checkpointReplaceStop` 和停服协议的 Carpet ROE JAR。把 `roe_checkpoint_stop.py` 放进 MCDR 的 `plugins/`，执行 `!!MCDR plugin load roe_checkpoint_stop.py`，或启动 MCDR 自动加载。插件使用 MCDR 已有的 `vanilla_handler` 和标准输入输出，适用于该 handler 的 `stop` 命令。MCDR 版本或内置入口失配时，插件记录诊断并保留 MCDR 自带行为。 [Carpet ROE Checkpoint Stop](../mcdr/roe_checkpoint_stop.py)
 
 | 原有命令 | JVM 正常退出后 |
 | --- | --- |
@@ -44,7 +49,7 @@
 | `!!MCDR server restart` | MCDR 启动一个新 JVM，由同一世界消费检查点 |
 | `!!MCDR server stop_exit` | MCDR 退出 |
 
-每次操作先向当前 JVM 发出只读兼容探测。5 秒内收到匹配回执后，插件才发出停服请求。探测超时会结束本次任务，Minecraft 继续运行。候选 JAR 沿用 `0.1.12+mc26.3`，请用 SHA-256 区分同版本号的旧包，确认已装配套 JAR 后可直接重试。也可显式卸载配套插件。
+每次操作先向当前 JVM 发出只读兼容探测。5 秒内收到匹配回执后，插件才发出停服请求。探测超时会结束本次任务，Minecraft 继续运行。确认已安装带停服协议的 JAR 后可直接重试。也可显式卸载配套插件。
 
 发出停服请求后，明确拒绝会立即结束此次 MCDR 任务，并把原因写到 MCDR 日志中。修复后可以直接重发原命令。等待期间，先发出的任务保持有效，重复发出的停服或重启会收到提醒。30 秒仍无正式回执时，结果显示为未知，并继续等待。可用 `!!MCDR status` 查看 JVM 状态，在 Minecraft 控制台查阅检查点日志。进程先退出而缺少对应的正式回执时，此次插件任务结束。异常退出由 MCDR 和 CrashRestart 处理。
 
@@ -67,7 +72,7 @@
 
 - 已覆盖的状态包括待执行方块事件、活动区块内的计划方块刻和流体刻、移动活塞进度、实体和方块实体的运行顺序、世界随机状态，以及幻翼、巡逻队和猫的原版生成计时。
 - 普通假人支持徒步和单独乘坐矿车，能继续 Carpet 操作、挖掘、持续使用物品和物品冷却。检查点保留假人随机状态及 GCA 已排队的自动换工具，背包与潜影盒补货随物品栏状态恢复。
-- Carpet ORG Addition 1.46.0 的物品分类动作可续跑。其他 ORG 动作、睡眠、已抛出钓鱼钩、打开容器和暂不支持的乘客关系会让检查点停服报出假人和原因。`/realplayer` 离线物品栏会话需要完成安全合并或保存待处理记录，检查点停服才能继续。 [离线物品栏冲突处理](../README.md#离线物品栏会话)
+- Carpet ORG Addition 1.46.0 的物品分类动作可续跑。其他 ORG 动作、睡眠、已抛出钓鱼钩、打开容器和暂不支持的乘客关系会让检查点停服报出假人和原因。`/realplayer` 离线物品栏会话需要完成安全合并或保存待处理记录，检查点停服才能继续。 [离线物品栏冲突处理](rules.md#离线物品栏会话)
 - 检查点临时加载票在恢复后提供约 200 游戏刻的过渡。长期运行依靠常驻假人、持久化加载器或原版强加载。其他模组仅保存在内存中的自定义状态需要由对应模组提供恢复机制。
 
 ## 存档边界
@@ -78,6 +83,6 @@
 
 已有格式 1、2 标记仍按原有的游戏刻和维度校验恢复。两种格式的读取配额分别为 160 MiB 和 64 MiB。两种格式未记录保存批次，处理旧标记时应核对它与同一次关服的完整存档。回退前使用与旧版匹配的存档副本。
 
-AMS 音符盒加载票使用各维度的原版 `chunk_tickets.dat`，可单独使用。现有验证覆盖计划停服后的启动；通过备份插件回档时恢复机器检查点的流程尚未验收。 [AMS 规则说明](../README.md#保存-ams-音符盒加载票)
+AMS 音符盒加载票使用各维度的原版 `chunk_tickets.dat`，可单独使用。Prime Backup 回档后的加载票和机器续跑受对应测试组合、备份点及恢复模式约束。 [AMS 规则说明](rules.md#保存-ams-音符盒加载票) · [Prime Backup 在线检查点与回档](prime-backup-checkpoint.md)
 
 [检查点验收结果](../VERIFICATION.md) · [破基岩机微时序标准](../VERIFICATION.md#破基岩机微时序验收标准)

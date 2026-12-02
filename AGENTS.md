@@ -17,7 +17,7 @@
 
 ## 实现约束
 
-- 新增规则时，一起核对规则名、默认值、`ROE` 分类、菜单文案和 README。用 Carpet 原生 `setDefault` 管理开服默认值。热切测试要覆盖开启、关闭及再次开启。
+- 新增规则时，一起核对规则名、默认值、`ROE` 分类、菜单文案和规则手册。用 Carpet 原生 `setDefault` 管理开服默认值。热切测试要覆盖开启、关闭及再次开启。
 - 修改方块实体优化时，保留原版回调顺序、迭代删除位置和存档行为。涉及 Mixin 或可选模组时，用对应版本的 JAR 验证实际入口。
 - AMS 加载票保存和检查点恢复是两套机制。改动检查点先检查完整游戏刻边界、恢复前冻结、保存被拒后的运行状态和已有标记能否读取。机器回归按同一游戏刻内的事件顺序比较。
 - 离线物品栏会话用正版 UUID 查找存档，仅合并物品、装备和末影箱，保留真人下线位置。改动存档、权限或登录交接时，验证失败路径与正向流程。
@@ -32,8 +32,8 @@
 
 Windows PowerShell 使用 `.\gradlew.bat`。确认 Gradle 使用 Java 25。已有本地 Carpet JAR 时可传入 `-PcarpetJar=<路径>`，离线构建同时需要已缓存的 Gradle 和构建依赖。常规 `build` 会运行 `differentialTest`。JAR 位于 `build/libs/`，服务端使用无 `-verification` 后缀的发行包。
 
-- [README](README.md) 面向服务器管理员，写规则用途、权限、命令与兼容条件。
-- [检查点操作手册](docs/checkpoint-restart.md) 维护计划停服、开服等待和存档恢复流程。
+- [README](README.md) 是项目入口。[规则手册](docs/rules.md) 面向服务器管理员，写规则用途、权限、命令与兼容条件。
+- [检查点操作手册](docs/checkpoint-restart.md) 维护计划停服、开服等待和存档恢复流程。[Prime Backup 联动手册](docs/prime-backup-checkpoint.md) 维护在线捕获、独立备份组及两种回档模式。
 - [隔离服复现方法](verification/README.md) 维护可运行的夹具命令。[验证记录](VERIFICATION.md) 保留版本、测试环境、结果与适用范围。
 
 新增规则按规则分别验证和提交。推送按当前任务授权执行，完成后核对本地和远端提交。
