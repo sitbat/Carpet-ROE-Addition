@@ -70,17 +70,19 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
 
     @Override
     public Map<String, String> canHasTranslations(String language) {
-        return Map.of(
-                "carpet.rule.fastBlockEntityTickerRemoval.name", "方块实体更新项移除优化",
-                "carpet.rule.fastBlockEntityTickerRemoval.desc", "减少清理失效方块实体更新项时的数组搬运。开关在下一次世界更新前生效。",
-                "carpet.rule.persistentAmsNoteBlockTickets.name", "保存 AMS 音符盒加载票",
-                "carpet.rule.persistentAmsNoteBlockTickets.desc", "随世界保存仍有效的 AMS 音符盒加载票，在重启或回档时恢复剩余时长。",
-                "carpet.rule.excludeFakePlayersFromPlayerLimit.name", "假人不占玩家名额",
-                "carpet.rule.excludeFakePlayersFromPlayerLimit.desc", "检查服务端登录人数上限时只计入真人玩家。开关对后续登录检查立即生效。",
-                "carpet.rule.commandRealPlayer.name", "离线玩家背包会话",
-                "carpet.rule.commandRealPlayer.desc", "设置 /realplayer 召唤和访问离线玩家物品栏所需的权限。",
-                "carpet.rule.checkpointRestart.name", "检查点重启",
-                "carpet.rule.checkpointRestart.desc", "在游戏刻结束时保存支持的运行状态，等区块和常驻假人就绪后恢复。");
+        return Map.ofEntries(
+                Map.entry("carpet.rule.fastBlockEntityTickerRemoval.name", "方块实体更新项移除优化"),
+                Map.entry("carpet.rule.fastBlockEntityTickerRemoval.desc", "减少清理失效方块实体更新项时的数组搬运。开关在下一次世界更新前生效。"),
+                Map.entry("carpet.rule.persistentAmsNoteBlockTickets.name", "保存 AMS 音符盒加载票"),
+                Map.entry("carpet.rule.persistentAmsNoteBlockTickets.desc", "随世界保存仍有效的 AMS 音符盒加载票，在重启或回档时恢复剩余时长。"),
+                Map.entry("carpet.rule.excludeFakePlayersFromPlayerLimit.name", "假人不占玩家名额"),
+                Map.entry("carpet.rule.excludeFakePlayersFromPlayerLimit.desc", "检查服务端登录人数上限时只计入真人玩家。开关对后续登录检查立即生效。"),
+                Map.entry("carpet.rule.commandRealPlayer.name", "离线玩家背包会话"),
+                Map.entry("carpet.rule.commandRealPlayer.desc", "设置 /realplayer 召唤和访问离线玩家物品栏所需的权限。"),
+                Map.entry("carpet.rule.checkpointRestart.name", "检查点重启"),
+                Map.entry("carpet.rule.checkpointRestart.desc", "在游戏刻结束时保存支持的运行状态，等区块和常驻假人就绪后恢复。"),
+                Map.entry("carpet.rule.peekCompatibility.name", "Peek 容器提示兼容"),
+                Map.entry("carpet.rule.peekCompatibility.desc", "为玩家可交互的潜影盒和饰纹陶罐提供 Peek 提示，沿用已安装 Servux 的容器数据权限。"));
     }
 
     public static boolean fastRemovalEnabled() {

@@ -1,6 +1,6 @@
 # Carpet ROE Addition
 
-为 Minecraft Java 26.3 专用服务端提供五条 Carpet 规则，涵盖方块实体更新、区块加载、假人和计划重启。
+为 Minecraft Java 26.3 专用服务端提供六条 Carpet 规则，涵盖方块实体更新、区块加载、假人、计划重启和 Peek 容器提示。
 
 ## 安装与使用
 
@@ -13,8 +13,9 @@
 | [`excludeFakePlayersFromPlayerLimit`](#假人不占玩家名额) | 登录人数上限只计入真人 | 无 |
 | [`commandRealPlayer`](#离线物品栏会话) | 访问指定离线玩家的物品栏和末影箱 | Gugle Carpet Addition |
 | [`checkpointRestart`](#检查点重启) | 在计划关服后恢复支持的机器运行状态 | 恢复普通假人时需要 Gugle Carpet Addition |
+| [`peekCompatibility`](#peek-容器提示兼容) | 同步玩家当前瞄准的潜影盒提示和饰纹陶罐内容 | 客户端安装 Peek |
 
-五条规则均默认关闭。用 `/carpet list ROE` 查看规则。直接修改规则只影响本次运行，`setDefault` 写入当前世界的 `carpet.conf`，`removeDefault` 移除持久设置并恢复规则默认值。下面以方块实体优化为例。
+六条规则均默认关闭。用 `/carpet list ROE` 查看规则。直接修改规则只影响本次运行，`setDefault` 写入当前世界的 `carpet.conf`，`removeDefault` 移除持久设置并恢复规则默认值。下面以方块实体优化为例。
 
 ```text
 /carpet fastBlockEntityTickerRemoval
@@ -103,6 +104,23 @@
 ```
 
 `check` 只读汇总当前停服阻塞和计划刻容量下限。游戏内按顺序提示停服排队、写入结果，并在失败时给出可操作的原因。实际停服会保存并读回检查点，核对检查点与世界的同次保存批次。有在线普通假人时，还需先用 `/carpet setDefault fakePlayerResident true` 持久开启 GCA 驻留。从同一存档启动后，模拟保持暂停，区块和常驻假人就绪后自动继续。恢复期间用控制台的 `checkpointRestart status` 查看等待项。 [检查点操作手册和故障处理](docs/checkpoint-restart.md)
+
+### Peek 容器提示兼容
+
+`peekCompatibility` 默认关闭。开启后，在 Minecraft Java 26.3 专用服务端为 Fabric Peek 客户端更新放置后的潜影盒盒盖和饰纹陶罐提示。饰纹陶罐需要在客户端的 `config/peek/peek.properties` 中开启 `show_decorated_pot_hint`。原版会在区块初始同步时发送陶罐内容，本规则补发瞄准期间的内容变化。物品栏内的提示沿用 Peek 客户端自身功能。 [Peek 26.3 发行版本](https://modrinth.com/mod/peek/versions?g=26.3) · [Peek 配置](https://modrepo.de/minecraft/peek/wiki/configuration)
+
+```text
+/carpet peekCompatibility true
+/carpet peekCompatibility false
+/carpet setDefault peekCompatibility true
+/carpet removeDefault peekCompatibility
+```
+
+同一连接可热切。服务端每五个玩家刻检查一次当前瞄准且已发送的区块内的目标，并按原版交互距离和 `mayInteract` 判定。潜影盒须能开盖并通过锁检查。饰纹陶罐限生存和创造模式。两种方块均跳过尚未展开的战利品表。若领地模组从其他入口限制互动，请先确认其权限能通过 `mayInteract` 或下文的 Servux 策略反映，再启用规则。
+
+服务端安装 Servux 时，本规则同时要求其 `entity_data` provider 已启用，且该玩家通过该 provider 的权限检查。它沿用 Servux 已有的权限等级及权限后端覆盖（如 LuckPerms），不需要安装 Servux 客户端。无法读取已安装 Servux 的权限接口时，补发同步停用并记录服务端告警。Servux 权限适用于本规则补发的数据，陶罐的首次区块同步由原版管理。服务端仅安装 Carpet 和 Carpet ROE Addition 即可独立使用。装有原版 Peek 服务端时，本规则停用补发。
+
+提示数据通过单玩家原版方块实体包发送。普通客户端也能照常加入，满足条件时会收到相同的数据。关闭规则后停止补发，已经收到的数据可能仍被客户端保留。清理潜影盒提示会等玩家退出当前容器界面，以免影响 Peek 客户端的菜单。
 
 ## 实现与兼容性
 
