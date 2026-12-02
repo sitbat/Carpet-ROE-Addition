@@ -1,5 +1,7 @@
 # 性能与字节码验证
 
+本页记录 0.1.0 的性能和字节码实验。当前版本的功能验收及运行方法分别见 [逐版本验证记录](../VERIFICATION.md) 和 [隔离服复现方法](README.md)。
+
 实测使用 Windows、Ryzen 9 9950X3D、Zulu OpenJDK 25.0.3，Java 堆设为 `-Xms768m -Xmx2048m`，`-XX:ActiveProcessorCount=8`。六个实例分别从同一份本地超平坦世界复制启动，按基线、规则关闭、规则开启的顺序运行。服务端只监听本机回环接口，测试期间没有连接线上 ROE。
 
 发行 JAR `carpet-roe-addition-0.1.0+mc26.3.jar` 的测试 SHA-256 为 `65065b4e0eb86f1a8f74af3730e56f85f68e8081ca9a55092143d5cf583eb5a9`。性能矩阵中的测试探针 JAR 固定为 `df74138be5045f876e79851054bf899ef65dd9a8df1d941404e8aaa3a3b06c08`，使用 `src/verification` 的 `normal` 和 `deletion` 场景。
@@ -54,11 +56,11 @@
 
 ## Carpet 规则持久化
 
-在同一隔离实例运行 `carpet-roe setDefault fastBlockEntityTickerRemoval true`，控制台确认写入默认值，`world/carpet-roe.conf` 包含 `fastBlockEntityTickerRemoval true`。重启后查询同名规则，控制台返回 `current value: true (modified value)`。
+在 0.1.0 的同一隔离实例运行 `carpet-roe setDefault fastBlockEntityTickerRemoval true`，控制台确认写入默认值，`world/carpet-roe.conf` 包含 `fastBlockEntityTickerRemoval true`。重启后查询同名规则，控制台返回 `current value: true (modified value)`。0.1.1 起改用 Carpet 原生命令和 `carpet.conf`。
 
 ## 复测
 
-先在项目根目录运行 `./gradlew verificationJar`，Windows 使用 `.\gradlew.bat verificationJar`。使用 [run_server.py](run_server.py) 将已配置好的 Fabric 26.3 服务端文件和指定的模组复制到一个新目录。为三组传入同一离线世界的路径 `--initial-world`，使用六个固定依赖版本以及同一个探针 JAR。基线省略发行 JAR，关闭组仅加入发行 JAR。原始 0.1.0 矩阵的开启组使用 `--rule carpet-roe.conf fastBlockEntityTickerRemoval true`。复测 0.1.1 时为开启组使用 `--rule carpet.conf fastBlockEntityTickerRemoval true`。
+先在项目根目录运行 `./gradlew verificationJar`，Windows 使用 `.\gradlew.bat verificationJar`。使用 [run_server.py](run_server.py) 将已配置好的 Fabric 26.3 服务端文件和指定的模组复制到一个新目录。为三组传入同一离线世界的路径 `--initial-world`，使用六个固定依赖版本以及同一个探针 JAR。基线省略发行 JAR，关闭组仅加入发行 JAR。原始 0.1.0 矩阵的开启组使用 `--rule carpet-roe.conf fastBlockEntityTickerRemoval true`。复测 0.1.1 或更新版本时，开启组改用 `--rule carpet.conf fastBlockEntityTickerRemoval true`，并记录实际测试的 JAR 和版本。
 
 大量删除组附加参数如下。普通组将 `scenario`、`warmup`、`ticks` 改为 `normal`、`500`、`5000`。
 
@@ -74,4 +76,4 @@
 
 用 `python verification/inspect_ticks.py <测试目录>/roe-verification.tsv` 计算平均、P95 和测量窗口。再将该窗口传给 `python verification/summarize_jfr.py <测试目录>/profile.jfr --start-ms <起始> --end-ms <结束>`。用 `python verification/compare_tick_bytecode.py <基线 Level.class> <各实验 Level.class>` 比较各目录下 `.mixin.out/class/net/minecraft/world/level/Level.class`。
 
-这组服务端结果来自本地合成负载。实际世吞启动前存档的逐刻对照以及 Apple M6 的 MSPT、分配与 JFR 复测仍待验证。
+这组服务端结果来自本地合成负载。世吞检查点的逐刻对照已单独记录，Apple M6 的 MSPT、分配与 JFR 复测仍待验证。 [世吞验收](../VERIFICATION.md#世吞与服务端兼容回归)

@@ -1,15 +1,22 @@
 # Carpet ROE Addition
 
-为 Minecraft Java 26.3 专用服务端提供 Carpet 规则，包括方块实体更新项移除优化、AMS 音符盒加载票持久化、真人登录名额、离线物品栏会话和检查点重启。
+为 Minecraft Java 26.3 专用服务端提供五条 Carpet 规则，涵盖方块实体更新、区块加载、假人和计划重启。
 
 ## 安装与使用
 
-需要 Fabric Loader 0.20.1、Java 25 和 Carpet 26.3。把发行 JAR 和 Carpet 放进服务端 `mods/`。客户端无需安装本模组。
+使用 Fabric Loader 0.20.1 或更高版本、Java 25 和 Carpet 26.3。把发行 JAR 和 Carpet 放进服务端 `mods/`。客户端无需安装本模组。
 
-**方块实体更新项移除优化**（`fastBlockEntityTickerRemoval`）默认关闭，可在原生 `/carpet` 的 `[ROE]` 分类查看。开关在下一次世界更新前生效。
+| 规则 | 用途 | 额外依赖 |
+| --- | --- | --- |
+| [`fastBlockEntityTickerRemoval`](#方块实体更新项移除优化) | 减少清理失效方块实体更新项时的数组搬运 | 无 |
+| [`persistentAmsNoteBlockTickets`](#保存-ams-音符盒加载票) | 随世界保存 AMS 音符盒加载票 | Carpet AMS Addition |
+| [`excludeFakePlayersFromPlayerLimit`](#假人不占玩家名额) | 登录人数上限只计入真人 | 无 |
+| [`commandRealPlayer`](#离线物品栏会话) | 访问指定离线玩家的物品栏和末影箱 | Gugle Carpet Addition |
+| [`checkpointRestart`](#检查点重启) | 在计划关服后恢复支持的机器运行状态 | 恢复普通假人时需要 Gugle Carpet Addition |
+
+五条规则均默认关闭。用 `/carpet list ROE` 查看规则。直接修改规则只影响本次运行，`setDefault` 写入当前世界的 `carpet.conf`，`removeDefault` 移除持久设置并恢复规则默认值。下面以方块实体优化为例。
 
 ```text
-/carpet list ROE
 /carpet fastBlockEntityTickerRemoval
 /carpet fastBlockEntityTickerRemoval true
 /carpet fastBlockEntityTickerRemoval false
@@ -17,7 +24,9 @@
 /carpet removeDefault fastBlockEntityTickerRemoval
 ```
 
-普通切换仅影响本次运行。`setDefault` 将设置写入 Carpet 原生配置 `<world>/carpet.conf`，`removeDefault` 恢复默认关闭。若此前通过 0.1.0 的独立配置持久开启，请在升级后执行 `/carpet setDefault fastBlockEntityTickerRemoval true`。
+### 方块实体更新项移除优化
+
+`fastBlockEntityTickerRemoval` 的开关在下一次世界更新前生效。若从使用独立配置的 0.1.0 升级，请用 `/carpet setDefault fastBlockEntityTickerRemoval true` 迁移原来的开启设置。
 
 ### 保存 AMS 音符盒加载票
 
@@ -32,7 +41,7 @@
 
 普通开关立即影响下一次保存。打开时，已生效的音符盒加载票也会写入存档。关闭时，当前加载票按原时长继续计时，而下一次保存会按 AMS 自身的持久化设置写入。
 
-要让重启和回档自动恢复，请在备份之前用 `setDefault` 开启。Prime Backup 执行 `save-all flush` 后备份整个 `world`，回档会一起还原 Carpet 设置和各维度的 `chunk_tickets.dat`。补丁安装前的备份缺少由本规则补存的加载票，需要在回档后重新触发。
+要在备份还原后恢复 AMS 加载票，请在备份前用 `setDefault` 开启，并确保备份包含保存后的世界、`carpet.conf` 和各维度的 `chunk_tickets.dat`。使用 Prime Backup 时，核对所用配置会先执行 `save-all flush` 并备份整个世界目录。旧备份中未保存的票需要在还原后重新触发。
 
 ### 假人不占玩家名额
 
@@ -59,30 +68,20 @@
 
 账号名通过官方档案服务解析，目标需要有对应正版 UUID 的本服玩家存档。假人在执行命令的坐标和维度生成。真人在线或正在进入服务器时，召唤会被拒绝。
 
-取物需要安装 Gugle Carpet Addition 并启用 `openFakePlayerInventory`。`openFakePlayerEnderChest` 控制潜行右键时打开末影箱。专用会话可以拿放物品、装备及末影箱内容，GCA 面板的动作按钮被禁用。
+召唤需要安装 Gugle Carpet Addition。启用 GCA 的 `openFakePlayerInventory` 后，右键访问物品栏，`openFakePlayerEnderChest` 控制潜行右键时打开末影箱。会话可拿放物品、装备及末影箱内容，GCA 面板的动作按钮被禁用。
 
 自动存档和会话结束只将物品变更合并回目标存档。真人登录时，服务器先回收假人并保存物品，再从真人原来的下线维度、坐标和朝向进服。存档写入异常会记到服务端日志并阻止此次交接。
 
 ### 检查点重启
 
-`checkpointRestart` 默认关闭，可通过 Carpet 热切换。拥有原版停服权限的管理员可以在完整游戏刻结束时冻结模拟、写入检查点并正常关服。
+`checkpointRestart` 是可热切换的实验性规则。拥有原版停服权限的管理员可以在完整游戏刻结束时写入检查点并正常关服。
 
 ```text
 /carpet setDefault checkpointRestart true
 /checkpointRestart stop
 ```
 
-随后从同一存档目录启动服务端。恢复期间主线程继续处理区块和常驻假人加载，游戏模拟及假人动作保持暂停。检查点随世界存档保存，包含待执行的方块事件、活动区块内的计划方块刻和流体刻、移动活塞进度、实体和方块实体的运行顺序、世界随机状态及假人动作状态。区块和假人全部就绪后自动继续。临时加载票在恢复后提供约 200 刻的过渡时间，持续运行仍由常驻假人、持久化加载器或原版强加载提供加载范围。
-
-检查点保留幻翼、巡逻队和猫的原版生成计时，避免开服时提前尝试生成并额外消耗世界随机数。
-
-在线的普通假人需要用 `/carpet setDefault fakePlayerResident true` 为世界持久开启 Gugle Carpet Addition 的驻留功能。检查点停服前会核对开服默认值和保存后的 GCA 驻留名单。检查点支持徒步和单独乘坐矿车的假人，保留 Carpet 操作进度、挖掘目标和进度、持续使用物品、原版物品冷却以及假人的随机状态。GCA 尚待执行的自动换工具会在恢复后继续处理，背包和潜影盒补货随物品栏状态恢复。
-
-Carpet ORG Addition 1.46.0 的物品分类动作可以续跑。运行其他 ORG 动作、睡眠、已抛出钓鱼钩、查看容器或处于暂不支持的乘客关系时，检查点停服会报出假人和原因，服务器继续运行。`/realplayer` 临时物品栏会话按正常停服流程收回。
-
-等待恢复时，可用 `/checkpointRestart status` 查看尚未就绪的依赖。等待超过 60 秒会记录一次警告，之后每秒继续检查，依赖就绪即自动恢复。已准备好的恢复任务可用 `/checkpointRestart retry` 立即重新检查。管理员可用 `/checkpointRestart cancel` 丢弃这次检查点并恢复普通模拟。回档续跑需要把这次检查点和同次关服产生的世界存档一起备份。普通 `stop` 仍走原版保存流程，进程异常退出后的恢复范围取决于最后一次成功写入的世界存档。其他模组仅保存在内存里的自定义状态需要各自提供跨进程恢复。
-
-破基岩机在每个游戏刻内的事件顺序纳入检查点重启验收。 [微时序验收标准](VERIFICATION.md#破基岩机微时序验收标准)
+有在线普通假人时，还需先用 `/carpet setDefault fakePlayerResident true` 持久开启 GCA 驻留。从同一存档启动后，模拟保持暂停，区块和常驻假人就绪后自动继续。用 `/checkpointRestart status` 查看等待项。 [检查点操作手册和故障处理](docs/checkpoint-restart.md)
 
 ## 实现与兼容性
 
@@ -92,14 +91,12 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 
 ## 构建与验证
 
-使用 Java 25。
+使用 Java 25，在仓库根目录运行 Gradle Wrapper。
 
 ```powershell
-.\gradlew.bat build
-.\gradlew.bat modelBenchmark --args="8192 1000"
-.\gradlew.bat verificationJar
+.\gradlew.bat build verificationJar
 ```
 
-Linux 或 macOS 用 `./gradlew` 替换 `.\gradlew.bat`。`build` 执行 `ArrayList` 差分测试并产出 `build/libs/carpet-roe-addition-0.1.10+mc26.3.jar`。若使用本地的官方 Carpet 26.3 JAR，可传入 `-PcarpetJar=<路径>`。`verificationJar` 产出专用于隔离实机的探针 JAR，部署时只需发行 JAR。
+Linux 或 macOS 用 `./gradlew` 替换 `.\gradlew.bat`。`build` 执行 `ArrayList` 差分测试，并在 `build/libs/` 生成 `carpet-roe-addition-<版本>+mc26.3.jar`。`verificationJar` 生成隔离服用的 `-verification.jar` 探针，部署时使用发行 JAR。可用 `-PcarpetJar=<路径>` 指定本地官方 Carpet JAR。
 
-隔离 Fabric 对照覆盖活塞与 B36、TNT 复制、热切换、保存重启和世吞检查点。Apple M6 上的负载性能仍待验证。 [验证记录](VERIFICATION.md) · [隔离服复现方法](verification/README.md)
+[仓库接手指南](AGENTS.md) · [隔离服复现方法](verification/README.md) · [逐版本验证记录](VERIFICATION.md)
