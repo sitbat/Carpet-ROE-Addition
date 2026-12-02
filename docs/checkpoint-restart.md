@@ -21,6 +21,35 @@
 
 关服前会读回临时文件并校验计划刻。读回校验、世界保存和批次核对都成功后，服务端才会发布检查点。检查点会检查本次刷盘中的原版区块及 SavedData 写入错误。发现写入失败时，服务器继续运行，修复存储路径后可重试。一次原版保存中的其他文件可能已写入，以服务端报出的具体失败路径为准。
 
+## 让普通停服使用检查点
+
+在运行中执行 `/carpet checkpointRestart true` 和 `/carpet checkpointReplaceStop true`，从下一次普通 `stop` 生效。用以下命令保存为当前世界的开服默认值。
+
+```text
+/carpet setDefault checkpointRestart true
+/carpet setDefault checkpointReplaceStop true
+```
+
+规则沿用原版停服权限，适用于控制台、游戏内和 RCON。若只开启了 `checkpointReplaceStop`，普通 `stop` 会拒绝并提示开启 `checkpointRestart`。一个已排队的检查点停服按接受时的决定执行。再发停服命令或 `/checkpointRestart vanillaStop` 会收到已排队的提示。关掉 `checkpointReplaceStop` 后，新发出的普通 `stop` 走原版流程。`/checkpointRestart stop` 仍可显式发起检查点停服。
+
+需要跳过本次检查点时，执行 `/checkpointRestart vanillaStop`。恢复已暂停时，普通 `stop`、MCDR 的同组命令以及 `vanillaStop` 都沿用恢复期间的存档保护，保留原检查点。重启后继续尝试恢复原保存批次。
+
+### MCDReforged
+
+配套 [Carpet ROE Checkpoint Stop](../mcdr/roe_checkpoint_stop.py) 支持 MCDReforged 2.15.7 和 2.16.2。先为 Minecraft 安装含 `checkpointReplaceStop` 的候选 JAR。把 `roe_checkpoint_stop.py` 放进 MCDR 的 `plugins/`，执行 `!!MCDR plugin load roe_checkpoint_stop.py`，或启动 MCDR 自动加载。插件使用 MCDR 已有的 `vanilla_handler` 和标准输入输出，适用于该 handler 的 `stop` 命令。MCDR 版本或内置入口失配时，插件记录诊断并保留 MCDR 自带行为。
+
+| 原有命令 | JVM 正常退出后 |
+| --- | --- |
+| `!!MCDR server stop` | MCDR 保持运行 |
+| `!!MCDR server restart` | MCDR 启动一个新 JVM，由同一世界消费检查点 |
+| `!!MCDR server stop_exit` | MCDR 退出 |
+
+每次操作先向当前 JVM 发出只读兼容探测。5 秒内收到匹配回执后，插件才发出停服请求。探测超时会结束本次任务，Minecraft 继续运行。候选 JAR 沿用 `0.1.12+mc26.3`，请用 SHA-256 区分同版本号的旧包，确认已装配套 JAR 后可直接重试。也可显式卸载配套插件。
+
+发出停服请求后，明确拒绝会立即结束此次 MCDR 任务，并把原因写到 MCDR 日志中。修复后可以直接重发原命令。等待期间，先发出的任务保持有效，重复发出的停服或重启会收到提醒。30 秒仍无正式回执时，结果显示为未知，并继续等待。可用 `!!MCDR status` 查看 JVM 状态，在 Minecraft 控制台查阅检查点日志。进程先退出而缺少对应的正式回执时，此次插件任务结束。异常退出由 MCDR 和 CrashRestart 处理。
+
+插件可用 `!!MCDR plugin unload roe_checkpoint_stop` 卸载。探测中卸载会结束本次任务。已发出停服时卸载会清除本次 MCDR 后续动作，Java 仍可能完成此前收到的停服请求。重载前先等当前任务结束。若只需要让游戏、控制台或 RCON 的 `stop` 写检查点，可单独使用 Minecraft 规则。
+
 ## 启动时的状态
 
 恢复期间玩家暂时无法登录，主线程仍可处理控制台和 RCON 命令。用 `status` 可查看当前是空闲、正在准备、等待区块或假人，还是因错误暂停。等待满 60 秒会记录一次警告，随后每秒检查依赖，区块或假人晚到后仍会自动恢复。恢复完成的服务端日志回执为 `Checkpoint restored; resuming world simulation`。
@@ -43,7 +72,7 @@
 
 ## 存档边界
 
-如需留存可续跑的计划停服点，保留同一次关服的完整世界目录，其中包括 `<world>/data/roe-restart-checkpoint.dat`。普通运行时执行的 `stop` 走原版保存流程。进程异常退出时，可恢复的内容取决于最后成功写入的存档。
+如需留存可续跑的计划停服点，保留同一次关服的完整世界目录，其中包括 `<world>/data/roe-restart-checkpoint.dat`。`checkpointReplaceStop` 关闭时，普通 `stop` 走原版保存流程。进程异常退出时，可恢复的内容取决于最后成功写入的存档。
 
 新版写入格式 3，NBT 读取配额为 64 MiB。同一次检查点停服会在 `level.dat` 和检查点中写入唯一保存批次。开服时先核对批次、维度和游戏刻，再安装临时加载票或恢复运行状态。成功恢复后会在世界 `data` 目录保留 `roe-restart-checkpoint-consumed-<批次 UUID>.dat` 消费记录。批次校验依赖同次保存的 `level.dat`，从备份续跑时应恢复停服后、首次启动前的完整世界副本。
 

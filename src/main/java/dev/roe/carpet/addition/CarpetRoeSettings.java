@@ -20,6 +20,9 @@ public final class CarpetRoeSettings {
     @Rule(categories = {"ROE", "command", "experimental"})
     public static boolean checkpointRestart = false;
 
+    @Rule(categories = {"ROE", "experimental"})
+    public static boolean checkpointReplaceStop = false;
+
     @Rule(categories = "ROE")
     public static boolean peekCompatibility = false;
 }

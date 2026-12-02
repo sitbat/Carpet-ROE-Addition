@@ -1,6 +1,6 @@
 # Carpet ROE Addition
 
-为 Minecraft Java 26.3 专用服务端提供六条 Carpet 规则，涵盖方块实体更新、区块加载、假人、计划重启和 Peek 容器提示。
+为 Minecraft Java 26.3 专用服务端提供七条 Carpet 规则，涵盖方块实体更新、区块加载、假人、计划重启和 Peek 容器提示。
 
 ## 安装与使用
 
@@ -13,9 +13,10 @@
 | [`excludeFakePlayersFromPlayerLimit`](#假人不占玩家名额) | 登录人数上限只计入真人 | 无 |
 | [`commandRealPlayer`](#离线物品栏会话) | 访问指定离线玩家的物品栏和末影箱 | Gugle Carpet Addition |
 | [`checkpointRestart`](#检查点重启) | 在计划关服后恢复支持的机器运行状态 | 恢复普通假人时需要 Gugle Carpet Addition |
+| [`checkpointReplaceStop`](#让普通停服使用检查点) | 让原版 `stop` 使用检查点，保存失败时继续运行 | `checkpointRestart`，MCDR 内置停服命令可用配套插件 |
 | [`peekCompatibility`](#peek-容器提示兼容) | 同步玩家当前瞄准的潜影盒提示和饰纹陶罐内容 | 客户端安装 Peek |
 
-六条规则均默认关闭。用 `/carpet list ROE` 查看规则。直接修改规则只影响本次运行，`setDefault` 写入当前世界的 `carpet.conf`，`removeDefault` 移除持久设置并恢复规则默认值。下面以方块实体优化为例。
+七条规则均默认关闭。用 `/carpet list ROE` 查看规则。直接修改规则只影响本次运行，`setDefault` 写入当前世界的 `carpet.conf`，`removeDefault` 移除持久设置并恢复规则默认值。下面以方块实体优化为例。
 
 ```text
 /carpet fastBlockEntityTickerRemoval
@@ -104,6 +105,12 @@
 ```
 
 `check` 只读汇总当前停服阻塞和计划刻容量下限。游戏内按顺序提示停服排队、写入结果，并在失败时给出可操作的原因。实际停服会保存并读回检查点，核对检查点与世界的同次保存批次。有在线普通假人时，还需先用 `/carpet setDefault fakePlayerResident true` 持久开启 GCA 驻留。从同一存档启动后，模拟保持暂停，区块和常驻假人就绪后自动继续。恢复期间用控制台的 `checkpointRestart status` 查看等待项。 [检查点操作手册和故障处理](docs/checkpoint-restart.md)
+
+### 让普通停服使用检查点
+
+同时开启 `checkpointRestart` 和 `checkpointReplaceStop` 后，有原版停服权限的控制台、游戏管理员和 RCON 可以照常执行 `stop`。写入并校验检查点成功后服务端才退出。检查点拒绝时，服务端继续运行。用 `/checkpointRestart vanillaStop` 可以显式执行一次普通停服。
+
+使用 MCDReforged 管理服务端时，将 [配套插件](mcdr/roe_checkpoint_stop.py) 放入 MCDR 的 `plugins/`。用原来的 `!!MCDR server stop`、`!!MCDR server restart` 和 `!!MCDR server stop_exit` 发起操作。 [启用规则、MCDR 版本和故障处理](docs/checkpoint-restart.md#让普通停服使用检查点)
 
 ### Peek 容器提示兼容
 

@@ -1,9 +1,12 @@
 package dev.roe.carpet.addition.checkpoint;
 
+import com.google.gson.JsonObject;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.logging.LogUtils;
 import dev.roe.carpet.addition.CarpetRoeSettings;
 import dev.roe.carpet.addition.command.RoeCommandFeedback;
+import dev.roe.carpet.addition.mixin.RoeCommandSourceAccess;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
@@ -21,6 +24,7 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -42,6 +46,8 @@ import org.slf4j.Logger;
 
 public final class CheckpointRestart {
     private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Pattern MCDR_REQUEST_ID = Pattern.compile("[0-9a-f]{32}");
+    private static final int MCDR_RECEIPT_JSON_LIMIT = 2048;
     private static final int LEGACY_FORMAT = 1;
     private static final int UNBOUND_FORMAT = 2;
     private static final int FORMAT = 3;
@@ -56,7 +62,7 @@ public final class CheckpointRestart {
 
     private final MinecraftServer server;
     private final Path file;
-    private volatile CommandSourceStack requestedStop;
+    private volatile StopRequest requestedStop;
     private Snapshot saved;
     private ListTag fakePlayers;
     private List<CheckpointLevelState.DimensionRestore> dimensions;
@@ -80,14 +86,36 @@ public final class CheckpointRestart {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("checkpointRestart")
-                .requires(source -> Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_OWNERS).test(source)
-                        && (CarpetRoeSettings.checkpointRestart || isRecovering(source.getServer())
-                        || isStopQueued(source.getServer())))
-                .then(Commands.literal("stop").executes(context -> requestStop(context.getSource())))
-                .then(Commands.literal("check").executes(context -> check(context.getSource())))
-                .then(Commands.literal("status").executes(context -> status(context.getSource())))
-                .then(Commands.literal("retry").executes(context -> retry(context.getSource())))
-                .then(Commands.literal("cancel").executes(context -> cancel(context.getSource()))));
+                .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
+                .then(Commands.literal("stop").requires(CheckpointRestart::hasCheckpointCommands)
+                        .executes(context -> requestStop(context.getSource(), null)))
+                .then(Commands.literal("check").requires(CheckpointRestart::hasCheckpointCommands)
+                        .executes(context -> check(context.getSource())))
+                .then(Commands.literal("status").requires(CheckpointRestart::hasCheckpointCommands)
+                        .executes(context -> status(context.getSource())))
+                .then(Commands.literal("retry").requires(CheckpointRestart::hasCheckpointCommands)
+                        .executes(context -> retry(context.getSource())))
+                .then(Commands.literal("cancel").requires(CheckpointRestart::hasCheckpointCommands)
+                        .executes(context -> cancel(context.getSource())))
+                .then(Commands.literal("vanillaStop").executes(context -> vanillaStop(context.getSource())))
+                .then(Commands.literal("mcdrStop").requires(CheckpointRestart::isDedicatedConsole)
+                        .then(Commands.argument("requestId", StringArgumentType.word())
+                                .executes(context -> managedStop(context.getSource(),
+                                        StringArgumentType.getString(context, "requestId")))))
+                .then(Commands.literal("mcdrProbe").requires(CheckpointRestart::isDedicatedConsole)
+                        .then(Commands.argument("requestId", StringArgumentType.word())
+                                .executes(context -> managedProbe(context.getSource(),
+                                        StringArgumentType.getString(context, "requestId"))))));
+    }
+
+    private static boolean hasCheckpointCommands(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        return CarpetRoeSettings.checkpointRestart || isRecovering(server) || isStopQueued(server);
+    }
+
+    private static boolean isDedicatedConsole(CommandSourceStack source) {
+        return source.getServer().isDedicatedServer()
+                && ((RoeCommandSourceAccess) source).roe$feedbackSource() == source.getServer();
     }
 
     public static boolean isPaused(MinecraftServer server) {
@@ -212,7 +240,7 @@ public final class CheckpointRestart {
 
     public static void afterTick(MinecraftServer server) {
         CheckpointRestart job = current;
-        if (job == null || job.server != server) {
+        if (job == null || job.server != server || !server.isRunning()) {
             return;
         }
         if (job.requestedStop != null) {
@@ -222,15 +250,108 @@ public final class CheckpointRestart {
         }
     }
 
-    private static int requestStop(CommandSourceStack source) {
-        CheckpointRestart job = current;
-        if (!CarpetRoeSettings.checkpointRestart || job == null || job.server != source.getServer()
-                || job.paused || job.requestedStop != null) {
-            source.sendFailure(Component.literal(RoeCommandFeedback.isPlayer(source)
-                    ? stopUnavailableInGame(source, job) : "A checkpoint stop is not available."));
+    /** Returns null when the vanilla StopCommand should execute without changes. */
+    public static Integer interceptVanillaStop(CommandSourceStack source) {
+        return routeStop(source, null);
+    }
+
+    private static int managedStop(CommandSourceStack source, String requestId) {
+        return isValidManagedRequest(source, requestId) ? routeStop(source, requestId) : 0;
+    }
+
+    private static int managedProbe(CommandSourceStack source, String requestId) {
+        if (!isValidManagedRequest(source, requestId)) {
             return 0;
         }
-        job.requestedStop = source;
+        stopReceipt(requestId, "ready", "Checkpoint stop protocol is ready.");
+        return 1;
+    }
+
+    private static boolean isValidManagedRequest(CommandSourceStack source, String requestId) {
+        if (!MCDR_REQUEST_ID.matcher(requestId).matches()) {
+            source.sendFailure(Component.literal("Invalid MCDR checkpoint request ID."));
+            return false;
+        }
+        return true;
+    }
+
+    private static Integer routeStop(CommandSourceStack source, String requestId) {
+        MinecraftServer server = source.getServer();
+        if (isStopQueued(server)) {
+            return rejectStop(source, requestId, "A checkpoint stop is already queued.", "已排队停服，请等待检查点写入结果。");
+        }
+        if (requestId != null && !server.isRunning()) {
+            return rejectStop(source, requestId, "The server has already entered shutdown.", "服务器已进入停服流程。");
+        }
+        boolean recovering = isRecovering(server);
+        if (!CarpetRoeSettings.checkpointReplaceStop || recovering) {
+            if (requestId == null) {
+                return null;
+            }
+            stopReceipt(requestId, "vanilla", recovering ? "Stopping while preserving the checkpoint under recovery."
+                    : "The checkpointReplaceStop rule is disabled.");
+            return runVanillaStop(source);
+        }
+        if (!CarpetRoeSettings.checkpointRestart) {
+            return rejectStop(source, requestId,
+                    "Checkpoint stop refused because checkpointRestart is disabled. Enable it or use checkpointRestart vanillaStop.",
+                    "检查点重启规则未开启，已拒绝停服。请开启规则，或运行 /checkpointRestart vanillaStop。");
+        }
+        return requestStop(source, requestId);
+    }
+
+    private static int vanillaStop(CommandSourceStack source) {
+        if (isStopQueued(source.getServer())) {
+            return rejectStop(source, null, "A checkpoint stop is already queued.", "已排队停服，请等待检查点写入结果。");
+        }
+        return runVanillaStop(source);
+    }
+
+    private static int runVanillaStop(CommandSourceStack source) {
+        try {
+            source.sendSuccess(() -> Component.translatable("commands.stop.stopping"), true);
+        } finally {
+            source.getServer().halt(false);
+        }
+        return 1;
+    }
+
+    private static int rejectStop(CommandSourceStack source, String requestId, String reason, String inGame) {
+        stopReceipt(requestId, "rejected", reason);
+        source.sendFailure(Component.literal(RoeCommandFeedback.isPlayer(source) ? inGame : reason));
+        return 0;
+    }
+
+    private static void stopReceipt(String requestId, String status, String reason) {
+        if (requestId != null) {
+            JsonObject response = new JsonObject();
+            response.addProperty("id", requestId);
+            response.addProperty("status", status);
+            response.addProperty("reason", reason);
+            String payload = response.toString();
+            if (payload.length() > MCDR_RECEIPT_JSON_LIMIT) {
+                // Even if every excerpt character needs a six-character JSON escape, the receipt fits.
+                int end = Math.min(256, reason.length());
+                if (Character.isHighSurrogate(reason.charAt(end - 1))) {
+                    end--;
+                }
+                response.addProperty("reason", reason.substring(0, end) + "… See the Minecraft server log.");
+                payload = response.toString();
+            }
+            LOGGER.info("CARPET_ROE_CHECKPOINT_MCDR_V1 {}", payload);
+        }
+    }
+
+    private static int requestStop(CommandSourceStack source, String requestId) {
+        CheckpointRestart job = current;
+        if (!CarpetRoeSettings.checkpointRestart || job == null || job.server != source.getServer()
+                || job.paused || job.requestedStop != null || !job.server.isRunning()) {
+            String reason = requestId != null && (job == null || job.server != source.getServer())
+                    ? "Checkpoint stop is unavailable while the server is starting."
+                    : "A checkpoint stop is not available.";
+            return rejectStop(source, requestId, reason, stopUnavailableInGame(source, job));
+        }
+        job.requestedStop = new StopRequest(source, requestId);
         RoeCommandFeedback.success(source, "A checkpoint stop is queued for the end of this game tick.",
                 Component.literal("已排队停服，将在本游戏刻结束后写入检查点。"), true);
         return 1;
@@ -470,8 +591,16 @@ public final class CheckpointRestart {
     }
 
     private void stopAtBoundary() {
-        CommandSourceStack source = requestedStop;
-        requestedStop = null;
+        StopRequest request = requestedStop;
+        try {
+            finishStop(request);
+        } finally {
+            requestedStop = null;
+        }
+    }
+
+    private void finishStop(StopRequest request) {
+        CommandSourceStack source = request.source();
         boolean alreadyFrozen = server.tickRateManager().isFrozen();
         try {
             FakePlayerCheckpoint.checkCanCapture(server);
@@ -483,11 +612,13 @@ public final class CheckpointRestart {
                     ? CheckpointBlocker.legacyIo(inventory) : CheckpointBlocker.forLog(exception));
             paused = false;
             server.tickRateManager().setFrozen(alreadyFrozen);
+            String reason = "Checkpoint stop failed: " + exception.getMessage();
+            stopReceipt(request.requestId(), "rejected", reason);
             if (RoeCommandFeedback.isPlayer(source)) {
                 source.sendFailure(Component.literal("检查点写入失败，已取消停服。"));
                 source.sendFailure(Component.literal(stopFailureInGame(exception)));
             } else {
-                source.sendFailure(Component.literal("Checkpoint stop failed: " + exception.getMessage()));
+                source.sendFailure(Component.literal(reason));
             }
             return;
         }
@@ -496,7 +627,8 @@ public final class CheckpointRestart {
             RoeCommandFeedback.success(source, "Checkpoint saved; stopping the server",
                     Component.literal("检查点已写入，服务器正在停服。").withStyle(ChatFormatting.GREEN), true);
         } finally {
-            server.halt(false);
+            stopReceipt(request.requestId(), "closing", "The restart checkpoint was saved.");
+            runVanillaStop(source);
         }
     }
 
@@ -743,6 +875,8 @@ public final class CheckpointRestart {
         failure = new RecoveryFailure(message + ": " + exception.getMessage(), detail == null ? chatFallback : detail);
         LOGGER.error("{}; world remains paused", message, CheckpointBlocker.forLog(exception));
     }
+
+    private record StopRequest(CommandSourceStack source, String requestId) {}
 
     private record RecoveryFailure(String diagnostic, String chatMessage) {}
 

@@ -32,6 +32,7 @@
     "CheckpointServerMixin",
     "CheckpointSpawnerAccess",
     "CheckpointSpawnerAccess$LevelAccess",
+    "CheckpointStopCommandMixin",
     "CheckpointSubTickAccess",
     "CheckpointTicketAccess",
     "CheckpointTicketTypeMixin",
