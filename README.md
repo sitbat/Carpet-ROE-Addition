@@ -76,11 +76,11 @@
 
 检查点保留幻翼、巡逻队和猫的原版生成计时，避免开服时提前尝试生成并额外消耗世界随机数。
 
-在线的普通假人需要为世界持久开启 Gugle Carpet Addition 的 `fakePlayerResident`。检查点支持徒步和单独乘坐矿车的假人，保留 Carpet 操作进度、挖掘目标和进度、持续使用物品、原版物品冷却以及假人的随机状态。GCA 尚待执行的自动换工具会在恢复后继续处理，背包和潜影盒补货随物品栏状态恢复。
+在线的普通假人需要用 `/carpet setDefault fakePlayerResident true` 为世界持久开启 Gugle Carpet Addition 的驻留功能。检查点停服前会核对开服默认值和保存后的 GCA 驻留名单。检查点支持徒步和单独乘坐矿车的假人，保留 Carpet 操作进度、挖掘目标和进度、持续使用物品、原版物品冷却以及假人的随机状态。GCA 尚待执行的自动换工具会在恢复后继续处理，背包和潜影盒补货随物品栏状态恢复。
 
 Carpet ORG Addition 1.46.0 的物品分类动作可以续跑。运行其他 ORG 动作、睡眠、已抛出钓鱼钩、查看容器或处于暂不支持的乘客关系时，检查点停服会报出假人和原因，服务器继续运行。`/realplayer` 临时物品栏会话按正常停服流程收回。
 
-恢复超时时用 `/checkpointRestart status` 查看依赖，处理后用 `/checkpointRestart retry` 继续等待。管理员可用 `/checkpointRestart cancel` 丢弃这次检查点并恢复普通模拟。回档续跑需要把这次检查点和同次关服产生的世界存档一起备份。普通 `stop` 仍走原版保存流程，进程异常退出后的恢复范围取决于最后一次成功写入的世界存档。其他模组仅保存在内存里的自定义状态需要各自提供跨进程恢复。
+等待恢复时，可用 `/checkpointRestart status` 查看尚未就绪的依赖。等待超过 60 秒会记录一次警告，之后每秒继续检查，依赖就绪即自动恢复。已准备好的恢复任务可用 `/checkpointRestart retry` 立即重新检查。管理员可用 `/checkpointRestart cancel` 丢弃这次检查点并恢复普通模拟。回档续跑需要把这次检查点和同次关服产生的世界存档一起备份。普通 `stop` 仍走原版保存流程，进程异常退出后的恢复范围取决于最后一次成功写入的世界存档。其他模组仅保存在内存里的自定义状态需要各自提供跨进程恢复。
 
 破基岩机在每个游戏刻内的事件顺序纳入检查点重启验收。 [微时序验收标准](VERIFICATION.md#破基岩机微时序验收标准)
 
@@ -100,6 +100,6 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 .\gradlew.bat verificationJar
 ```
 
-Linux 或 macOS 用 `./gradlew` 替换 `.\gradlew.bat`。`build` 执行 `ArrayList` 差分测试并产出 `build/libs/carpet-roe-addition-0.1.9+mc26.3.jar`。若使用本地的官方 Carpet 26.3 JAR，可传入 `-PcarpetJar=<路径>`。`verificationJar` 产出专用于隔离实机的探针 JAR，部署时只需发行 JAR。
+Linux 或 macOS 用 `./gradlew` 替换 `.\gradlew.bat`。`build` 执行 `ArrayList` 差分测试并产出 `build/libs/carpet-roe-addition-0.1.10+mc26.3.jar`。若使用本地的官方 Carpet 26.3 JAR，可传入 `-PcarpetJar=<路径>`。`verificationJar` 产出专用于隔离实机的探针 JAR，部署时只需发行 JAR。
 
 隔离 Fabric 对照覆盖活塞与 B36、TNT 复制、热切换、保存重启和世吞检查点。Apple M6 上的负载性能仍待验证。 [验证记录](VERIFICATION.md) · [隔离服复现方法](verification/README.md)

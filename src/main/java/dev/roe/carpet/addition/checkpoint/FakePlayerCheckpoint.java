@@ -1,7 +1,5 @@
 package dev.roe.carpet.addition.checkpoint;
 
-import carpet.CarpetServer;
-import carpet.api.settings.CarpetRule;
 import carpet.fakes.ServerPlayerInterface;
 import carpet.patches.EntityPlayerMPFake;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
@@ -9,8 +7,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,9 +45,7 @@ public final class FakePlayerCheckpoint {
         if (players.isEmpty()) {
             return;
         }
-        if (!residencyEnabled()) {
-            throw new IllegalStateException("Enable GCA fakePlayerResident before checkpointing online fake players.");
-        }
+        GcaResidencyCheckpoint.requireEnabled();
         for (EntityPlayerMPFake player : players) {
             if (player.isSleeping() || player.containerMenu != player.inventoryMenu) {
                 throw unsupported(player, "sleeping or viewing a container");
@@ -245,20 +239,6 @@ public final class FakePlayerCheckpoint {
         if (!block.equals(NbtUtils.writeBlockState(level.getBlockState(pos)))) {
             throw new IllegalStateException("Mining target block differs at " + pos.toShortString());
         }
-    }
-
-    private static boolean residencyEnabled() {
-        if (!FabricLoader.getInstance().isModLoaded("gca")) {
-            return false;
-        }
-        AtomicBoolean enabled = new AtomicBoolean();
-        CarpetServer.forEachManager(manager -> {
-            CarpetRule<?> rule = manager.getCarpetRule("fakePlayerResident");
-            if (rule != null && Boolean.TRUE.equals(rule.value())) {
-                enabled.set(true);
-            }
-        });
-        return enabled.get();
     }
 
     private static List<EntityPlayerMPFake> checkpointPlayers(MinecraftServer server) {

@@ -24,8 +24,9 @@ import org.slf4j.Logger;
 public final class CheckpointRestart {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int FORMAT = 1;
-    private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(60);
+    private static final long SLOW_RECOVERY_AFTER = TimeUnit.SECONDS.toNanos(60);
     private static final long POLL_INTERVAL = TimeUnit.MILLISECONDS.toNanos(100);
+    private static final long SLOW_POLL_INTERVAL = TimeUnit.SECONDS.toNanos(1);
     private static volatile CheckpointRestart current;
 
     private final MinecraftServer server;
@@ -35,9 +36,9 @@ public final class CheckpointRestart {
     private List<CheckpointLevelState.DimensionRestore> dimensions;
     private String failure;
     private String waitingFor = "";
-    private long waitUntil;
+    private long waitStartedAt;
     private long nextPoll;
-    private boolean reportedTimeout;
+    private boolean reportedSlowRecovery;
     private volatile boolean paused;
     private volatile boolean recovering;
 
@@ -148,9 +149,7 @@ public final class CheckpointRestart {
             return 0;
         }
         job.failure = null;
-        job.waitUntil = System.nanoTime() + TIMEOUT;
-        job.nextPoll = 0;
-        job.reportedTimeout = false;
+        job.startWaiting();
         source.sendSuccess(() -> Component.literal("Retrying checkpoint recovery."), true);
         return 1;
     }
@@ -186,10 +185,12 @@ public final class CheckpointRestart {
             CompoundTag snapshot = new CompoundTag();
             snapshot.putInt("format", FORMAT);
             snapshot.put("levels", CheckpointLevelState.capture(server));
-            snapshot.put("fake_players", FakePlayerCheckpoint.capture(server));
+            ListTag actors = FakePlayerCheckpoint.capture(server);
+            snapshot.put("fake_players", actors);
             if (!server.saveEverything(true, true, true)) {
                 throw new IOException("The server did not save the world");
             }
+            GcaResidencyCheckpoint.verifySavedResidents(server, actors);
             write(snapshot);
             LOGGER.info("Checkpoint saved; stopping the server");
             source.sendSuccess(() -> Component.literal("Checkpoint saved; stopping the server"), true);
@@ -205,19 +206,25 @@ public final class CheckpointRestart {
     private void prepareRecovery() {
         try {
             dimensions = CheckpointLevelState.prepare(server, saved.getList("levels").orElseThrow());
-            waitUntil = System.nanoTime() + TIMEOUT;
+            startWaiting();
             LOGGER.info("World simulation paused while restoring the restart checkpoint");
         } catch (RuntimeException exception) {
             failRecovery("Could not prepare the restart checkpoint", exception);
         }
     }
 
+    private void startWaiting() {
+        waitStartedAt = System.nanoTime();
+        nextPoll = waitStartedAt;
+        reportedSlowRecovery = false;
+    }
+
     private void pollRecovery() {
         long now = System.nanoTime();
-        if (dimensions == null || now < nextPoll || reportedTimeout) {
+        if (dimensions == null || now - nextPoll < 0) {
             return;
         }
-        nextPoll = now + POLL_INTERVAL;
+        nextPoll = now + (reportedSlowRecovery ? SLOW_POLL_INTERVAL : POLL_INTERVAL);
         try {
             List<String> missing = new ArrayList<>();
             for (CheckpointLevelState.DimensionRestore job : dimensions) {
@@ -232,9 +239,11 @@ public final class CheckpointRestart {
                 if (missing.size() > 8) {
                     waitingFor += " and " + (missing.size() - 8) + " more";
                 }
-                if (now >= waitUntil) {
-                    reportedTimeout = true;
-                    LOGGER.warn("Checkpoint recovery timed out waiting for {}; world remains paused", waitingFor);
+                if (!reportedSlowRecovery && now - waitStartedAt >= SLOW_RECOVERY_AFTER) {
+                    reportedSlowRecovery = true;
+                    nextPoll = now + SLOW_POLL_INTERVAL;
+                    LOGGER.warn("Checkpoint recovery is still waiting for {} after 60 seconds; continuing automatic checks while paused",
+                            waitingFor);
                 }
                 return;
             }
