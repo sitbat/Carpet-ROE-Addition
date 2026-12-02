@@ -2,6 +2,7 @@ package dev.roe.carpet.addition.realplayer;
 
 import com.mojang.logging.LogUtils;
 import dev.roe.carpet.addition.checkpoint.CheckpointRestart;
+import dev.roe.carpet.addition.command.RoeCommandFeedback;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -16,6 +17,7 @@ import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.UUID;
 import java.util.zip.GZIPInputStream;
+import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.UUIDUtil;
@@ -39,8 +41,11 @@ final class RealPlayerRecovery {
     }
 
     static Path pendingFile(MinecraftServer server, UUID owner) {
-        return server.getWorldPath(LevelResource.ROOT).resolve("data").resolve("roe-realplayer-pending")
-                .resolve(owner + ".dat");
+        return pendingDirectory(server).resolve(owner + ".dat");
+    }
+
+    static Path pendingDirectory(MinecraftServer server) {
+        return server.getWorldPath(LevelResource.ROOT).resolve("data").resolve("roe-realplayer-pending");
     }
 
     static boolean hasPending(MinecraftServer server, UUID owner) {
@@ -51,43 +56,53 @@ final class RealPlayerRecovery {
         try {
             Entry entry = readPending(source.getServer(), owner);
             if (entry == null) {
-                source.sendFailure(Component.literal("No pending inventory for " + owner));
+                RealPlayerCommand.failure(source, "No pending inventory for " + owner,
+                        "该玩家没有待合并物品。\n玩家 UUID " + owner);
                 return 0;
             }
-            source.sendSuccess(() -> Component.literal("Pending inventory for " + owner + " (revision "
-                    + entry.revision() + ") at " + pendingFile(source.getServer(), owner)), false);
+            Path file = pendingFile(source.getServer(), owner);
+            RoeCommandFeedback.success(source, "Pending inventory for " + owner + " (revision "
+                            + entry.revision() + ") at " + file,
+                    Component.literal("找到待合并物品").append(details(owner, entry.revision(), file)), false);
             return 1;
         } catch (IOException | RuntimeException exception) {
-            return reportFailure(source, owner, exception);
+            return reportFailure(source, owner, null, exception);
         }
     }
 
     static int resolve(CommandSourceStack source, UUID owner, UUID revision, boolean apply) {
         MinecraftServer server = source.getServer();
         if (CheckpointRestart.isRecovering(server)) {
-            source.sendFailure(Component.literal("Wait until checkpoint recovery has finished."));
+            RealPlayerCommand.failure(source, "Wait until checkpoint recovery has finished.",
+                    "检查点正在恢复，请等恢复完成后再处理待合并物品。");
             return 0;
         }
         if (server.getPlayerList().getPlayer(owner) != null) {
-            source.sendFailure(Component.literal("The player and inventory session must both be offline."));
+            RealPlayerCommand.failure(source, "The player and inventory session must both be offline.",
+                    "请先让该玩家下线并关闭物品栏会话，再处理待合并物品。\n玩家 UUID " + owner);
             return 0;
         }
         try {
             Entry entry = readPending(server, owner);
             if (entry == null || !entry.revision().equals(revision)) {
-                source.sendFailure(Component.literal("That pending inventory revision is unavailable. Inspect it again."));
+                RealPlayerCommand.failure(source, "That pending inventory revision is unavailable. Inspect it again.",
+                        "该修订已处理或当前不可用。请重新运行 /realplayerRecovery " + owner + " inspect。");
                 return 0;
             }
             verifyUnresolved(server, owner, entry);
+            boolean alreadyApplied = false;
             if (apply) {
                 Path file = playerFile(server, owner);
                 CompoundTag expected = readExact(file);
                 CompoundTag applicableData = currentPlayerData(server, owner, expected);
                 CompoundTag current = RealPlayerSessions.itemTags(applicableData);
-                if (!current.equals(entry.proposed())) {
+                alreadyApplied = current.equals(entry.proposed());
+                if (!alreadyApplied) {
                     if (!current.equals(entry.base())) {
-                        source.sendFailure(Component.literal("The saved inventory differs from both the base and proposal. "
-                                + "Reconcile the files manually before archiving this revision."));
+                        RealPlayerCommand.failure(source, "The saved inventory differs from both the base and proposal. "
+                                        + "Reconcile the files manually before archiving this revision.",
+                                "原存档的物品与记录中的两个版本都不一致，已拒绝应用。请人工核对存档和记录后再归档。\n"
+                                        + file + "\n" + pendingFile(server, owner));
                         return 0;
                     }
                     CompoundTag updated = applicableData.copy();
@@ -96,18 +111,31 @@ final class RealPlayerRecovery {
                     writePlayer(file, owner, expected, updated);
                 }
             }
-            archive(server, owner, entry, apply ? "applied" : "acknowledged");
-            source.sendSuccess(() -> Component.literal("Archived pending inventory for " + owner + " (revision "
-                    + revision + ")"), false);
+            String resolution = apply ? "applied" : "acknowledged";
+            archive(server, owner, entry, resolution);
+            String result = !apply ? "已归档待合并物品" : alreadyApplied
+                    ? "玩家存档已包含待合并物品，记录已归档" : "已应用待合并物品并归档";
+            Path file = archiveFile(pendingFile(server, owner), owner, revision, resolution);
+            RoeCommandFeedback.success(source, "Archived pending inventory for " + owner + " (revision " + revision + ")",
+                    Component.literal(result).withStyle(ChatFormatting.GREEN).append(details(owner, revision, file)), false);
             return 1;
         } catch (IOException | RuntimeException exception) {
-            return reportFailure(source, owner, exception);
+            return reportFailure(source, owner, revision, exception);
         }
     }
 
-    private static int reportFailure(CommandSourceStack source, UUID owner, Exception exception) {
+    private static Component details(UUID owner, UUID revision, Path file) {
+        return Component.literal("\n玩家 UUID " + owner + " · 修订号 " + revision + "\n" + file)
+                .withStyle(ChatFormatting.GRAY);
+    }
+
+    private static int reportFailure(CommandSourceStack source, UUID owner, UUID revision, Exception exception) {
         LOGGER.error("Could not process pending inventory for {}", owner, exception);
-        source.sendFailure(Component.literal("Could not process pending inventory. Check the server log."));
+        String message = exception instanceof UnsafeRecoveryException refusal ? refusal.playerMessage
+                : "待合并物品处理失败，请查看服务端日志。";
+        String record = revision == null ? "" : "\n修订号 " + revision;
+        RealPlayerCommand.failure(source, "Could not process pending inventory. Check the server log.",
+                message + record + "\n" + pendingFile(source.getServer(), owner));
         return 0;
     }
 
@@ -222,7 +250,8 @@ final class RealPlayerRecovery {
             Path receipt = archiveFile(file, owner, entry.revision(), resolution);
             try {
                 Files.readAttributes(receipt, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-                throw new IOException("Pending inventory revision " + entry.revision() + " was already resolved for " + owner);
+                throw new UnsafeRecoveryException("Pending inventory revision " + entry.revision() + " was already resolved for " + owner,
+                        "该修订已有归档回执，已拒绝重复处理。请检查待合并物品和归档目录。", null);
             } catch (NoSuchFileException missing) {
                 // The receipt was definitely absent. An inaccessible receipt is a failure.
             }
@@ -238,8 +267,9 @@ final class RealPlayerRecovery {
             // If the archive move later fails, this revision must never write inventory again.
             channel.force(true);
         } catch (FileAlreadyExistsException interrupted) {
-            throw new IOException("Pending inventory revision " + entry.revision()
-                    + " may already have been applied. Reconcile the files manually before archiving this revision.", interrupted);
+            throw new UnsafeRecoveryException("Pending inventory revision " + entry.revision()
+                    + " may already have been applied. Reconcile the files manually before archiving this revision.",
+                    "该修订可能已经应用，已拒绝再次写入。请人工核对存档和记录后再归档。", interrupted);
         }
     }
 
@@ -298,4 +328,13 @@ final class RealPlayerRecovery {
     }
 
     record Entry(UUID session, UUID revision, CompoundTag base, CompoundTag proposed, CompoundTag tag) {}
+
+    private static final class UnsafeRecoveryException extends IOException {
+        private final String playerMessage;
+
+        private UnsafeRecoveryException(String english, String playerMessage, IOException cause) {
+            super(english, cause);
+            this.playerMessage = playerMessage;
+        }
+    }
 }

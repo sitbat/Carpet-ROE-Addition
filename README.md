@@ -66,6 +66,8 @@
 
 `kill` 保存物品变更后让假人下线。`despawn` 也是同一操作的别名。
 
+游戏内会用简短中文提示召唤结果、会话保存或待合并物品的处理结果。召唤需要等待官方档案查询，最终结果会发给原命令发起者。控制台和 RCON 沿用英文回执。
+
 账号名通过官方档案服务解析，目标需要有对应正版 UUID 的本服玩家存档。假人在执行命令的坐标和维度生成。真人在线或正在进入服务器时，召唤会被拒绝。
 
 召唤需要安装 Gugle Carpet Addition。启用 GCA 的 `openFakePlayerInventory` 后，右键访问物品栏，`openFakePlayerEnderChest` 控制潜行右键时打开末影箱。会话可拿放物品、装备及末影箱内容，GCA 面板的动作按钮被禁用。
@@ -100,7 +102,7 @@
 /checkpointRestart stop
 ```
 
-`check` 只读汇总当前停服阻塞和计划刻容量下限。实际停服会保存并读回检查点，核对检查点与世界的同次保存批次。有在线普通假人时，还需先用 `/carpet setDefault fakePlayerResident true` 持久开启 GCA 驻留。从同一存档启动后，模拟保持暂停，区块和常驻假人就绪后自动继续。用 `/checkpointRestart status` 查看等待项。 [检查点操作手册和故障处理](docs/checkpoint-restart.md)
+`check` 只读汇总当前停服阻塞和计划刻容量下限。游戏内按顺序提示停服排队、写入结果，并在失败时给出可操作的原因。实际停服会保存并读回检查点，核对检查点与世界的同次保存批次。有在线普通假人时，还需先用 `/carpet setDefault fakePlayerResident true` 持久开启 GCA 驻留。从同一存档启动后，模拟保持暂停，区块和常驻假人就绪后自动继续。恢复期间用控制台的 `checkpointRestart status` 查看等待项。 [检查点操作手册和故障处理](docs/checkpoint-restart.md)
 
 ## 实现与兼容性
 

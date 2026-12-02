@@ -30,19 +30,22 @@ public final class GcaResidencyCheckpoint {
         SettingsManager settings = CarpetServer.settingsManager;
         CarpetRule<?> rule = settings.getCarpetRule(RULE);
         if (!FabricLoader.getInstance().isModLoaded("gca") || rule == null) {
-            throw new IllegalStateException("Install compatible GCA and persist fakePlayerResident, or log out the "
-                    + "online fake players before checkpointing.");
+            throw new CheckpointBlocker("Install compatible GCA and persist fakePlayerResident, or log out the "
+                    + "online fake players before checkpointing.",
+                    "缺少兼容的 GCA，无法续跑。请让假人下线，或安装兼容的 GCA 并保存驻留设置。");
         }
         if (!Boolean.TRUE.equals(rule.value())) {
-            throw new IllegalStateException("Enable GCA fakePlayerResident with /carpet setDefault fakePlayerResident true "
-                    + "before checkpointing online fake players.");
+            throw new CheckpointBlocker("Enable GCA fakePlayerResident with /carpet setDefault fakePlayerResident true "
+                    + "before checkpointing online fake players.",
+                    "GCA 驻留未开启。请运行 /carpet setDefault fakePlayerResident true");
         }
         Object saved;
         try {
             saved = readStartupRules(settings).get(RULE);
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            throw new IllegalStateException("Could not verify the persisted GCA fakePlayerResident rule. "
-                    + "Check the world's Carpet configuration.", exception);
+            throw new CheckpointBlocker("Could not verify the persisted GCA fakePlayerResident rule. "
+                    + "Check the world's Carpet configuration.",
+                    "无法核对 GCA 驻留设置。请检查该世界的 Carpet 配置文件。", exception);
         }
         boolean enabledAtStartup = switch (saved) {
             case String value when value.equals("true") -> true;
@@ -50,8 +53,9 @@ public final class GcaResidencyCheckpoint {
             case null, default -> Boolean.TRUE.equals(rule.defaultValue());
         };
         if (!enabledAtStartup) {
-            throw new IllegalStateException("Persist GCA fakePlayerResident with /carpet setDefault fakePlayerResident true "
-                    + "before checkpointing online fake players.");
+            throw new CheckpointBlocker("Persist GCA fakePlayerResident with /carpet setDefault fakePlayerResident true "
+                    + "before checkpointing online fake players.",
+                    "GCA 驻留仅临时开启。请运行 /carpet setDefault fakePlayerResident true");
         }
     }
 
@@ -65,7 +69,8 @@ public final class GcaResidencyCheckpoint {
         try (var reader = Files.newBufferedReader(path)) {
             residents = JsonParser.parseReader(reader).getAsJsonObject();
         } catch (IOException | RuntimeException exception) {
-            throw new IOException("Could not verify the saved GCA resident list", exception);
+            throw new CheckpointBlocker.Io("Could not verify the saved GCA resident list",
+                    "无法核对已保存的 GCA 假人名单。请检查文件及访问权限。路径 " + path, exception);
         }
         for (Tag entry : actors) {
             CompoundTag actor = (CompoundTag) entry;
@@ -79,9 +84,11 @@ public final class GcaResidencyCheckpoint {
                     continue;
                 }
             } catch (RuntimeException exception) {
-                throw new IOException("Could not verify the saved GCA resident " + name, exception);
+                throw new CheckpointBlocker.Io("Could not verify the saved GCA resident " + name,
+                        "无法核对 GCA 驻留假人 " + name + " 的记录。请检查该假人的驻留存档。路径 " + path, exception);
             }
-            throw new IOException("Saved GCA resident does not match the checkpoint: " + name);
+            throw new CheckpointBlocker.Io("Saved GCA resident does not match the checkpoint: " + name,
+                    "GCA 驻留假人 " + name + " 的记录与检查点不符。请检查驻留存档。路径 " + path);
         }
     }
 

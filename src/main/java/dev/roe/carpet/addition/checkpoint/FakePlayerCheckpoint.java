@@ -55,19 +55,26 @@ public final class FakePlayerCheckpoint {
         try {
             GcaResidencyCheckpoint.requireEnabled();
         } catch (IllegalStateException blocker) {
-            var names = players.stream().map(ServerPlayer::getPlainTextName).toList();
-            report.accept(new IllegalStateException(blocker.getMessage() + " Online fake players: "
-                    + String.join(", ", names) + ".", blocker));
+            String names = String.join(", ", players.stream().map(ServerPlayer::getPlainTextName).toList());
+            String diagnostic = blocker.getMessage() + " Online fake players: " + names + ".";
+            if (blocker instanceof CheckpointBlocker known) {
+                report.accept(new CheckpointBlocker(diagnostic, "假人 " + names + "：" + known.chatMessage(),
+                        CheckpointBlocker.forStop(blocker)));
+            } else {
+                report.accept(new IllegalStateException(diagnostic, blocker));
+            }
         }
         for (EntityPlayerMPFake player : players) {
             if (player.isSleeping()) {
-                report.accept(unsupported(player, "sleeping", "Wake the fake player."));
+                report.accept(unsupported(player, "sleeping", "Wake the fake player.", "正在睡觉。请先唤醒。"));
             }
             if (player.containerMenu != player.inventoryMenu) {
-                report.accept(unsupported(player, "viewing a container", "Close the fake player's container."));
+                report.accept(unsupported(player, "viewing a container", "Close the fake player's container.",
+                        "打开了容器。请先关闭容器。"));
             }
             if (player.fishing != null) {
-                report.accept(unsupported(player, "a fishing hook is cast", "Reel in the fishing hook."));
+                report.accept(unsupported(player, "a fishing hook is cast", "Reel in the fishing hook.",
+                        "仍有钓鱼钩在外。请先收竿。"));
             }
             try {
                 OrgFakePlayerCheckpoint.checkCanCapture(player);
@@ -78,7 +85,8 @@ public final class FakePlayerCheckpoint {
             if (player.isVehicle() || (vehicle != null && (!(vehicle instanceof AbstractMinecart)
                     || vehicle.isPassenger() || vehicle.getPassengers().size() != 1))) {
                 report.accept(unsupported(player, "riding or carrying an unsupported passenger arrangement",
-                        "Dismount and remove other passengers. A fake player can ride alone in a minecart."));
+                        "Dismount and remove other passengers. A fake player can ride alone in a minecart.",
+                        "当前乘坐关系无法续跑。请先下车并移开乘客。假人可单独乘坐矿车。"));
             }
             try {
                 CheckpointRandomState.checkCanCapture(player.getRandom(), player.getPlainTextName());
@@ -122,13 +130,13 @@ public final class FakePlayerCheckpoint {
         return result;
     }
 
-    public static List<String> restore(MinecraftServer server, ListTag snapshot) {
-        List<String> unresolved = new ArrayList<>();
+    static List<CheckpointWait> restore(MinecraftServer server, ListTag snapshot) {
+        List<CheckpointWait> unresolved = new ArrayList<>();
         List<Runnable> updates = new ArrayList<>();
         HashSet<UUID> seen = new HashSet<>();
         for (Tag tag : snapshot) {
             if (!(tag instanceof CompoundTag entry)) {
-                unresolved.add("invalid fake player entry");
+                unresolved.add(new CheckpointWait("invalid fake player entry", "检查点中的假人记录有误。请查看服务端日志。"));
                 continue;
             }
             String name = entry.getStringOr("name", "unknown fake player");
@@ -139,7 +147,10 @@ public final class FakePlayerCheckpoint {
                 }
                 updates.add(preparePlayer(server, id, entry));
             } catch (RuntimeException exception) {
-                unresolved.add(name + ": " + exception.getMessage());
+                String detail = CheckpointBlocker.chatMessage(exception);
+                unresolved.add(new CheckpointWait(name + ": " + exception.getMessage(),
+                        "假人 " + entry.getStringOr("name", "（未知）") + "："
+                                + (detail == null ? "暂不能恢复。请查看服务端日志。" : detail)));
             }
         }
         if (unresolved.isEmpty()) {
@@ -147,7 +158,9 @@ public final class FakePlayerCheckpoint {
                 try {
                     update.run();
                 } catch (IllegalStateException exception) {
-                    unresolved.add(exception.getMessage());
+                    String detail = CheckpointBlocker.chatMessage(exception);
+                    unresolved.add(new CheckpointWait(exception.getMessage(),
+                            detail == null ? "有假人暂不能恢复。请查看服务端日志。" : detail));
                 }
             }
         }
@@ -158,15 +171,19 @@ public final class FakePlayerCheckpoint {
         if (!(server.getPlayerList().getPlayer(id) instanceof EntityPlayerMPFake player)
                 || RealPlayerSessions.isManaged(player)
                 || !player.getPlainTextName().equals(entry.getStringOr("name", ""))) {
-            throw new IllegalStateException("matching resident fake player is not ready");
+            throw new CheckpointBlocker("matching resident fake player is not ready",
+                    "对应的驻留假人尚未上线。若持续等待，请检查 GCA 和开服设置 fakePlayerResident。");
         }
         if (!player.level().dimension().identifier().toString().equals(entry.getStringOr("dimension", ""))
                 || !player.level().areEntitiesActuallyLoadedAndTicking(player.chunkPosition())) {
-            throw new IllegalStateException("resident fake player's dimension or entity-ticking chunk is not ready");
+            throw new CheckpointBlocker("resident fake player's dimension or entity-ticking chunk is not ready",
+                    "维度 " + entry.getStringOr("dimension", "（未知）") + " 或假人所在区块尚未就绪。"
+                            + "当前维度 " + player.level().dimension().identifier() + "，区块 " + player.chunkPosition());
         }
         Motion playerMotion = Motion.read(entry);
         if (!playerMotion.matchesPosition(player)) {
-            throw new IllegalStateException("resident fake player is not at the checkpoint position");
+            throw new CheckpointBlocker("resident fake player is not at the checkpoint position",
+                    "位置与检查点不符。请检查同一次停服的假人驻留存档。");
         }
         Pose pose = entry.read("pose", Pose.CODEC).orElseThrow();
         int selectedSlot = entry.getInt("selected_slot").orElseThrow();
@@ -179,7 +196,8 @@ public final class FakePlayerCheckpoint {
         if (!player.gameMode.getGameModeForPlayer().name().equals(entry.getStringOr("game_mode", ""))
                 || !ItemStack.matches(mainHand, player.getInventory().getItem(selectedSlot))
                 || !ItemStack.matches(offHand, player.getOffhandItem())) {
-            throw new IllegalStateException("resident fake player's held items or game mode differ from the checkpoint");
+            throw new CheckpointBlocker("resident fake player's held items or game mode differ from the checkpoint",
+                    "手持物品或游戏模式与检查点不符。请检查同一次停服的假人存档。");
         }
         float headYaw = entry.getFloat("head_yaw").orElseThrow();
         float bodyYaw = entry.getFloat("body_yaw").orElseThrow();
@@ -210,7 +228,8 @@ public final class FakePlayerCheckpoint {
     private static Runnable prepareVehicle(EntityPlayerMPFake player, CompoundTag entry) {
         if (!entry.contains("vehicle")) {
             if (player.isPassenger()) {
-                throw new IllegalStateException("resident fake player has an unexpected vehicle");
+                throw new CheckpointBlocker("resident fake player has an unexpected vehicle",
+                        "当前乘坐关系与检查点不符。请检查同一次停服的假人存档。");
             }
             return () -> {};
         }
@@ -219,17 +238,20 @@ public final class FakePlayerCheckpoint {
         if (!(player.level().getEntity(id) instanceof AbstractMinecart vehicle)
                 || !BuiltInRegistries.ENTITY_TYPE.getKey(vehicle.getType()).toString().equals(saved.getStringOr("type", ""))
                 || !player.level().areEntitiesActuallyLoadedAndTicking(vehicle.chunkPosition())) {
-            throw new IllegalStateException("checkpoint minecart " + id + " is not ready");
+            throw new CheckpointBlocker("checkpoint minecart " + id + " is not ready",
+                    "矿车尚未就绪。UUID " + id);
         }
         Motion motion = Motion.read(saved);
         if (!motion.matchesPosition(vehicle) || vehicle.isPassenger()
                 || (player.getVehicle() != null && player.getVehicle() != vehicle)
                 || vehicle.getPassengers().stream().anyMatch(passenger -> passenger != player)) {
-            throw new IllegalStateException("checkpoint minecart is at a different position or occupied");
+            throw new CheckpointBlocker("checkpoint minecart is at a different position or occupied",
+                    "矿车位置与检查点不符，或矿车已被占用。UUID " + id);
         }
         return () -> {
             if (player.getVehicle() != vehicle && !player.startRiding(vehicle, true, false)) {
-                throw new IllegalStateException("Could not reattach " + player.getPlainTextName() + " to the checkpoint minecart.");
+                throw new CheckpointBlocker("Could not reattach " + player.getPlainTextName() + " to the checkpoint minecart.",
+                        "无法让假人 " + player.getPlainTextName() + " 重新坐上矿车。UUID " + id);
             }
             motion.apply(vehicle);
         };
@@ -250,20 +272,25 @@ public final class FakePlayerCheckpoint {
         return tag;
     }
 
-    private static IllegalStateException unsupported(ServerPlayer player, String reason, String remedy) {
-        return new IllegalStateException("Cannot checkpoint " + player.getPlainTextName() + " while " + reason + ". " + remedy);
+    private static CheckpointBlocker unsupported(ServerPlayer player, String reason, String remedy, String chatMessage) {
+        String name = player.getPlainTextName();
+        return new CheckpointBlocker("Cannot checkpoint " + name + " while " + reason + ". " + remedy,
+                "假人 " + name + " " + chatMessage);
     }
 
     public static void validateMiningTarget(ServerLevel level, BlockPos pos, CompoundTag block) {
         if (pos == null) {
-            throw new IllegalStateException("Checkpoint has no position for an active mining target");
+            throw new CheckpointBlocker("Checkpoint has no position for an active mining target",
+                    "检查点缺少挖掘目标坐标。请检查保存时的完整世界存档。");
         }
         ChunkPos chunk = ChunkPos.unpack(ChunkPos.pack(pos));
         if (level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) == null) {
-            throw new IllegalStateException("Mining target chunk is not ready at " + pos.toShortString());
+            throw new CheckpointBlocker("Mining target chunk is not ready at " + pos.toShortString(),
+                    "维度 " + level.dimension().identifier() + " 的挖掘目标区块 " + chunk + " 尚未就绪。坐标 " + pos.toShortString());
         }
         if (!block.equals(NbtUtils.writeBlockState(level.getBlockState(pos)))) {
-            throw new IllegalStateException("Mining target block differs at " + pos.toShortString());
+            throw new CheckpointBlocker("Mining target block differs at " + pos.toShortString(),
+                    "维度 " + level.dimension().identifier() + " 的挖掘目标方块与检查点不符。坐标 " + pos.toShortString());
         }
     }
 

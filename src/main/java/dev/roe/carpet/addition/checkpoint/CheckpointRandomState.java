@@ -55,7 +55,8 @@ final class CheckpointRandomState {
         if (source instanceof CheckpointRandomAccess.SingleThreaded singleThreaded) {
             return (CheckpointRandomAccess.Gaussian) singleThreaded.roe$singleThreadedGaussianSource();
         }
-        throw new IllegalStateException("Unsupported checkpoint random source " + source.getClass().getName()
-                + " for " + location + ". Check whether a mod replaces the native random source.");
+        throw new CheckpointBlocker("Unsupported checkpoint random source " + source.getClass().getName()
+                + " for " + location + ". Check whether a mod replaces the native random source.",
+                location + " 使用了无法续跑的随机数实现。请检查是否有模组替换了原版实现。");
     }
 }

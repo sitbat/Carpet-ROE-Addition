@@ -87,20 +87,20 @@ public final class RealPlayerSessions {
         }
     }
 
-    public static Component spawn(CommandSourceStack source, GameProfile profile, Vec3 position, Vec2 rotation) {
+    static SpawnFailure spawn(CommandSourceStack source, GameProfile profile, Vec3 position, Vec2 rotation) {
         MinecraftServer server = source.getServer();
         PlayerList players = server.getPlayerList();
         if (SESSIONS.containsKey(profile.id()) || players.getPlayer(profile.id()) != null
                 || players.getPlayerByName(profile.name()) != null || isJoining(server, profile)) {
-            return Component.literal("That player already has an active session.");
+            return SpawnFailure.ACTIVE;
         }
 
         if (RealPlayerRecovery.hasPending(server, profile.id())) {
-            return Component.literal("That player has pending inventory changes. Ask an administrator to resolve them first.");
+            return SpawnFailure.PENDING;
         }
         Path dataFile = RealPlayerRecovery.playerFile(server, profile.id());
         if (!Files.isRegularFile(dataFile)) {
-            return Component.literal("There is no saved player data for that verified profile.");
+            return SpawnFailure.MISSING_DATA;
         }
         CompoundTag saved;
         CompoundTag original;
@@ -109,10 +109,10 @@ public final class RealPlayerSessions {
             original = upgradePlayerData(server, saved);
         } catch (IOException | RuntimeException exception) {
             LOGGER.error("Could not read managed player data {}", profile.id(), exception);
-            return Component.literal("The saved player data could not be loaded.");
+            return SpawnFailure.UNREADABLE_DATA;
         }
         if (original.read("UUID", UUIDUtil.CODEC).filter(profile.id()::equals).isEmpty()) {
-            return Component.literal("The saved player data does not match that verified profile.");
+            return SpawnFailure.UUID_MISMATCH;
         }
 
         CompoundTag initialItems = new CompoundTag();
@@ -125,12 +125,12 @@ public final class RealPlayerSessions {
             player.load(TagValueInput.create(problems, player.registryAccess(), initialItems));
             if (!problems.isEmpty()) {
                 LOGGER.error("Could not load managed player inventory {}: {}", profile.id(), problems.getReport());
-                return Component.literal("The saved inventory contains data that could not be read.");
+                return SpawnFailure.INVALID_ITEMS;
             }
             initialSnapshot = captureItems(player);
         } catch (RuntimeException exception) {
             LOGGER.error("Could not prepare managed player inventory {}", profile.id(), exception);
-            return Component.literal("The saved inventory could not be prepared.");
+            return SpawnFailure.ITEM_PREPARATION_FAILED;
         }
         player.setNoGravity(true);
         player.fixStartingPosition = () -> player.snapTo(position, rotation.y, rotation.x);
@@ -148,7 +148,7 @@ public final class RealPlayerSessions {
             } else {
                 SESSIONS.remove(profile.id(), session);
             }
-            return Component.literal("The fake player could not be placed.");
+            return SpawnFailure.PLACEMENT_FAILED;
         }
         return null;
     }
@@ -180,14 +180,14 @@ public final class RealPlayerSessions {
         return null;
     }
 
-    public static boolean despawn(ServerPlayer player) {
+    static CloseResult despawn(ServerPlayer player) {
         Session session = sessionOf(player);
-        return session != null && close(session);
+        return session == null ? CloseResult.NO_SESSION : close(session);
     }
 
     public static boolean handOff(MinecraftServer server, UUID id) {
         Session session = SESSIONS.get(id);
-        return session == null ? !RealPlayerRecovery.hasPending(server, id) : close(session);
+        return session == null ? !RealPlayerRecovery.hasPending(server, id) : close(session) == CloseResult.CLOSED;
     }
 
     public static ServerPlayer joiningReplacement(UUID id) {
@@ -217,7 +217,7 @@ public final class RealPlayerSessions {
 
     public static boolean prepareRemoval(ServerPlayer player) {
         Session session = sessionOf(player);
-        return session == null || prepareRemoval(session);
+        return session == null || prepareRemoval(session) == SaveResult.MERGED;
     }
 
     public static void forget(ServerPlayer player) {
@@ -249,8 +249,7 @@ public final class RealPlayerSessions {
             }
         }
         if (!failed.isEmpty()) {
-            throw new IOException("Could not save or protect the inventory sessions for " + String.join(", ", failed)
-                    + ". The sessions are still active. Check the server log and writable recovery path.");
+            throw new CheckpointInventoryException(failed, RealPlayerRecovery.pendingDirectory(server));
         }
     }
 
@@ -291,11 +290,15 @@ public final class RealPlayerSessions {
         return session != null && session.player == player ? session : null;
     }
 
-    private static boolean close(Session session) {
-        if (!prepareRemoval(session)) {
-            return false;
-        }
-        return remove(session);
+    private static CloseResult close(Session session) {
+        return switch (prepareRemoval(session)) {
+            case MERGED -> remove(session) ? CloseResult.CLOSED : CloseResult.REMOVAL_FAILED;
+            case PROTECTED -> CloseResult.CONFLICT_PROTECTED;
+            case UNCHANGED_CONFLICT -> CloseResult.CONFLICT_UNCHANGED;
+            case WRITE_PROTECTED -> CloseResult.WRITE_PROTECTED;
+            case ARCHIVE_FAILED -> CloseResult.ARCHIVE_FAILED;
+            case FAILED -> CloseResult.SAVE_FAILED;
+        };
     }
 
     private static boolean remove(Session session) {
@@ -304,16 +307,16 @@ public final class RealPlayerSessions {
         return sessionOf(session.player) == null;
     }
 
-    private static boolean prepareRemoval(Session session) {
+    private static SaveResult prepareRemoval(Session session) {
         if (session.removing) {
-            return true;
+            return SaveResult.MERGED;
         }
         closeViewers(session);
-        if (saveItems(session) != SaveResult.MERGED) {
-            return false;
+        SaveResult result = saveItems(session);
+        if (result == SaveResult.MERGED) {
+            session.removing = true;
         }
-        session.removing = true;
-        return true;
+        return result;
     }
 
     private static void closeViewers(Session session) {
@@ -347,7 +350,7 @@ public final class RealPlayerSessions {
                     throw new IOException("Player data changed outside the inventory session for " + owner);
                 }
             } catch (IOException | RuntimeException conflict) {
-                return protect(session, pending, items, dirty, conflict);
+                return protect(session, pending, items, dirty, conflict, SaveResult.PROTECTED);
             }
             if (pending != null || session.hadPending) {
                 pending = preserve(session, pending, items);
@@ -362,7 +365,7 @@ public final class RealPlayerSessions {
                     }
                     RealPlayerRecovery.writePlayer(session.dataFile, owner, session.diskSnapshot, updated);
                 } catch (IOException | RuntimeException conflict) {
-                    return protect(session, pending, items, true, conflict);
+                    return protect(session, pending, items, true, conflict, SaveResult.WRITE_PROTECTED);
                 }
                 session.diskSnapshot = updated;
                 session.lastSavedItems = items;
@@ -374,7 +377,7 @@ public final class RealPlayerSessions {
                     session.hadPending = false;
                 } catch (IOException | RuntimeException problem) {
                     LOGGER.error("Inventory saved for {} but its pending record could not be archived", owner, problem);
-                    return SaveResult.PROTECTED;
+                    return SaveResult.ARCHIVE_FAILED;
                 }
             }
             return SaveResult.MERGED;
@@ -385,14 +388,14 @@ public final class RealPlayerSessions {
     }
 
     private static SaveResult protect(Session session, RealPlayerRecovery.Entry pending, CompoundTag items,
-                                      boolean dirty, Exception conflict) throws IOException {
+                                      boolean dirty, Exception conflict, SaveResult protectedResult) throws IOException {
         if (!dirty && pending == null && !session.hadPending) {
             LOGGER.warn("{}; no unsaved inventory changes to protect", conflict.getMessage());
             return SaveResult.UNCHANGED_CONFLICT;
         }
         try {
             preserve(session, pending, items);
-            return SaveResult.PROTECTED;
+            return protectedResult;
         } catch (IOException | RuntimeException problem) {
             problem.addSuppressed(conflict);
             throw problem;
@@ -464,7 +467,57 @@ public final class RealPlayerSessions {
         MERGED,
         PROTECTED,
         UNCHANGED_CONFLICT,
+        WRITE_PROTECTED,
+        ARCHIVE_FAILED,
         FAILED
+    }
+
+    enum CloseResult {
+        CLOSED,
+        NO_SESSION,
+        CONFLICT_PROTECTED,
+        CONFLICT_UNCHANGED,
+        WRITE_PROTECTED,
+        ARCHIVE_FAILED,
+        SAVE_FAILED,
+        REMOVAL_FAILED
+    }
+
+    enum SpawnFailure {
+        ACTIVE("That player already has an active session."),
+        PENDING("That player has pending inventory changes. Ask an administrator to resolve them first."),
+        MISSING_DATA("There is no saved player data for that verified profile."),
+        UNREADABLE_DATA("The saved player data could not be loaded."),
+        UUID_MISMATCH("The saved player data does not match that verified profile."),
+        INVALID_ITEMS("The saved inventory contains data that could not be read."),
+        ITEM_PREPARATION_FAILED("The saved inventory could not be prepared."),
+        PLACEMENT_FAILED("The fake player could not be placed.");
+
+        final String english;
+
+        SpawnFailure(String english) {
+            this.english = english;
+        }
+    }
+
+    public static final class CheckpointInventoryException extends IOException {
+        private final List<String> players;
+        private final Path pendingDirectory;
+
+        private CheckpointInventoryException(List<String> players, Path pendingDirectory) {
+            super("Could not save or protect the inventory sessions for " + String.join(", ", players)
+                    + ". The sessions are still active. Check the server log and writable recovery path.");
+            this.players = List.copyOf(players);
+            this.pendingDirectory = pendingDirectory;
+        }
+
+        public List<String> players() {
+            return players;
+        }
+
+        public Path pendingDirectory() {
+            return pendingDirectory;
+        }
     }
 
     private record Viewer(Session session, AbstractContainerMenu menu) {}

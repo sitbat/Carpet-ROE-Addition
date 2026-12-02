@@ -95,8 +95,11 @@ public final class OrgFakePlayerCheckpoint {
             return false;
         }
         if (!action.getClass().getName().equals(ACTIONS + "ItemCategorizeAction")) {
-            throw new IllegalStateException("Cannot checkpoint " + player.getPlainTextName()
-                    + " while ORG action " + action.getClass().getSimpleName() + " is running. Stop that ORG action.");
+            String name = player.getPlainTextName();
+            String actionName = action.getClass().getSimpleName();
+            throw new CheckpointBlocker("Cannot checkpoint " + name + " while ORG action " + actionName
+                    + " is running. Stop that ORG action.",
+                    "假人 " + name + " 的 ORG 动作无法续跑。请先停止该动作。");
         }
         requireVersion(player);
         return true;
@@ -106,8 +109,10 @@ public final class OrgFakePlayerCheckpoint {
         String version = FabricLoader.getInstance().getModContainer(MOD).orElseThrow()
                 .getMetadata().getVersion().getFriendlyString();
         if (!version.equals("1.46.0")) {
-            throw new IllegalStateException("Cannot checkpoint " + player.getPlainTextName() + " with ORG " + version
-                    + " while an ORG action is active. Stop that ORG action.");
+            String name = player.getPlainTextName();
+            throw new CheckpointBlocker("Cannot checkpoint " + name + " with ORG " + version
+                    + " while an ORG action is active. Stop that ORG action.",
+                    "ORG " + version + " 无法续跑假人 " + name + " 的动作。请先停止该动作。");
         }
     }
 
@@ -120,8 +125,10 @@ public final class OrgFakePlayerCheckpoint {
     }
 
     private static IllegalStateException inaccessible(EntityPlayerMPFake player, Throwable cause) {
-        return new IllegalStateException("Could not access the ORG action for " + player.getPlainTextName()
-                + ". Check the installed ORG version or log out the fake player.", cause);
+        String name = player.getPlainTextName();
+        return new CheckpointBlocker("Could not access the ORG action for " + name
+                + ". Check the installed ORG version or log out the fake player.",
+                "无法读取假人 " + name + " 的 ORG 动作。请检查 ORG 版本或让假人下线。", cause);
     }
 
     private static Bridge bridge() throws ReflectiveOperationException {

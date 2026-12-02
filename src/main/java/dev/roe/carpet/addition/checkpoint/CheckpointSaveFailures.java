@@ -38,11 +38,14 @@ final class CheckpointSaveFailures {
     }
 
     void savedDataFailed(Path path, Throwable cause) {
-        fail("saved data " + world.relativize(path.toAbsolutePath().normalize()), cause);
+        Path relative = world.relativize(path.toAbsolutePath().normalize());
+        fail("saved data " + relative, "存档数据写入失败。请检查世界存档内的路径及访问权限。路径 " + relative, cause);
     }
 
     void regionFailed(RegionStorageInfo storage, ChunkPos pos, Throwable cause) {
-        fail(storage.type() + " " + pos + " in " + storage.dimension().identifier(), cause);
+        var dimension = storage.dimension().identifier();
+        fail(storage.type() + " " + pos + " in " + dimension,
+                "维度 " + dimension + " 的区块 " + pos + " 数据写入失败。请检查存储权限和服务端日志。", cause);
         if ("chunk".equals(storage.type())) {
             failedTerrain.add(new TerrainLocation(storage.dimension(), pos));
         }
@@ -88,12 +91,12 @@ final class CheckpointSaveFailures {
         throw error;
     }
 
-    private void fail(String source, Throwable cause) {
+    private void fail(String source, String chatMessage, Throwable cause) {
         String message = "World persistence failed for " + source;
         if (cause.getMessage() != null) {
             message += ": " + cause.getMessage();
         }
-        failure.compareAndSet(null, new IOException(message, cause));
+        failure.compareAndSet(null, new CheckpointBlocker.Io(message, chatMessage, cause));
     }
 
     private record TerrainLocation(ResourceKey<Level> dimension, ChunkPos pos) {}

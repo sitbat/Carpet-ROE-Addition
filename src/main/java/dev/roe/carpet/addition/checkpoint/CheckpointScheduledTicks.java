@@ -315,7 +315,8 @@ public final class CheckpointScheduledTicks {
             // Fail before allocating columns if the rows alone would exceed the read budget.
             remainingBytes -= packedRowBytes(rows);
             if (remainingBytes < 0) {
-                throw new IllegalStateException("Scheduled ticks exceed the restart checkpoint read budget");
+                throw new CheckpointBlocker("Scheduled ticks exceed the restart checkpoint read budget",
+                        "待执行更新已超出检查点容量。等部分更新执行后，先运行 /checkpointRestart check。");
             }
         }
     }
@@ -331,13 +332,15 @@ public final class CheckpointScheduledTicks {
             this.nextOrder = nextOrder;
         }
 
-        public void blockers(List<String> missing) {
+        void blockers(List<CheckpointWait> missing) {
             var blocks = containers(level.getBlockTicks());
             var fluids = containers(level.getFluidTicks());
+            String dimension = level.dimension().identifier().toString();
             for (ChunkTicks chunk : chunks) {
                 long packed = chunk.pos().pack();
                 if (tickingChunk(level, chunk.pos()) == null || !unpacked(blocks.get(packed)) || !unpacked(fluids.get(packed))) {
-                    missing.add(level.dimension().identifier() + " scheduled ticks " + chunk.pos());
+                    missing.add(new CheckpointWait(dimension + " scheduled ticks " + chunk.pos(),
+                            "维度 " + dimension + " 的区块 " + chunk.pos() + " 尚未加载待执行更新。"));
                 }
             }
         }

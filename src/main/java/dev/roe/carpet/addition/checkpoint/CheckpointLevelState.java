@@ -165,7 +165,8 @@ public final class CheckpointLevelState {
             Identifier dimension = Identifier.tryParse(saved.getStringOr("dimension", ""));
             ServerLevel level = dimension == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
             if (level == null || level.getGameTime() != saved.getLongOr("time", Long.MIN_VALUE)) {
-                throw new IllegalStateException("Checkpoint time or dimension does not match " + dimension);
+                throw new CheckpointBlocker("Checkpoint time or dimension does not match " + dimension,
+                        "维度 " + saved.getStringOr("dimension", "未知") + " 或其游戏刻与检查点不符。请检查原配的完整世界存档。");
             }
             jobs.add(new DimensionRestore(level, saved, legacy));
         }
@@ -247,14 +248,15 @@ public final class CheckpointLevelState {
             }
         }
 
-        void blockers(List<String> missing) {
+        void blockers(List<CheckpointWait> missing) {
             scheduledTicks.blockers(missing);
+            String dimension = level.dimension().identifier().toString();
             for (Map.Entry<ChunkPos, Integer> chunk : requiredChunks.entrySet()) {
                 ChunkPos pos = chunk.getKey();
                 boolean ready = level.getChunkSource().getChunkNow(pos.x(), pos.z()) != null
                         && level.shouldTickBlocksAt(pos.pack());
                 if (!ready || (chunk.getValue() <= ENTITY_TICKING_LEVEL && !level.areEntitiesActuallyLoadedAndTicking(pos))) {
-                    missing.add(level.dimension().identifier() + " " + pos);
+                    missing.add(new CheckpointWait(dimension + " " + pos, "维度 " + dimension + " 的区块 " + pos + " 尚未就绪。"));
                 }
             }
             for (CompoundTag entry : pistons) {
@@ -263,7 +265,8 @@ public final class CheckpointLevelState {
                 if (level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) == null
                         || !(level.getBlockEntity(pos) instanceof PistonMovingBlockEntity piston)
                         || !piston.getMovedState().toString().equals(entry.getStringOr("state", ""))) {
-                    missing.add(level.dimension().identifier() + " moving piston " + pos.toShortString());
+                    missing.add(new CheckpointWait(dimension + " moving piston " + pos.toShortString(),
+                            "维度 " + dimension + " 的移动活塞尚未就绪。坐标 " + pos.toShortString()));
                 }
             }
             Set<UUID> requiredEntities = new LinkedHashSet<>();
@@ -274,7 +277,8 @@ public final class CheckpointLevelState {
             });
             ((CheckpointBlockEventsAccess) level).roe$entityTickList().forEach(entity -> requiredEntities.remove(entity.getUUID()));
             for (UUID id : requiredEntities) {
-                missing.add(level.dimension().identifier() + " ticking entity " + id);
+                missing.add(new CheckpointWait(dimension + " ticking entity " + id,
+                        "维度 " + dimension + " 的实体尚未就绪。UUID " + id));
             }
         }
 

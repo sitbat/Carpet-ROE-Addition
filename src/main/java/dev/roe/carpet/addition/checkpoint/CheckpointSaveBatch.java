@@ -51,12 +51,14 @@ public final class CheckpointSaveBatch {
                 ? data.roe$loadedCheckpointSaveBatch() : null;
         if (expected == null) {
             if (loaded != null) {
-                throw new IOException("An unbound restart checkpoint cannot restore a world with a checkpoint save batch");
+                throw new CheckpointBlocker.Io("An unbound restart checkpoint cannot restore a world with a checkpoint save batch",
+                        "旧格式检查点与当前世界的保存批次不兼容。请使用原配的完整世界存档。路径 " + marker);
             }
             return;
         }
         if (!expected.toString().equals(loaded)) {
-            throw new IOException("Checkpoint save batch does not match the loaded world");
+            throw new CheckpointBlocker.Io("Checkpoint save batch does not match the loaded world",
+                    "检查点与当前世界不属于同一保存批次。请使用原配的完整世界存档。路径 " + marker);
         }
         verifyOnDisk(server, expected);
         checkUnconsumed(receiptPath(marker, expected));
@@ -107,10 +109,12 @@ public final class CheckpointSaveBatch {
 
     private static void checkUnconsumed(Path receipt) throws IOException {
         if (Files.exists(receipt, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Checkpoint save batch was already consumed");
+            throw new CheckpointBlocker.Io("Checkpoint save batch was already consumed",
+                    "这个保存批次已处理。请检查是否重复使用了旧检查点。消费记录 " + receipt);
         }
         if (!Files.notExists(receipt, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Could not check whether the checkpoint save batch was consumed");
+            throw new CheckpointBlocker.Io("Could not check whether the checkpoint save batch was consumed",
+                    "无法确认保存批次是否已处理。请检查文件访问权限。路径 " + receipt);
         }
     }
 
@@ -124,11 +128,13 @@ public final class CheckpointSaveBatch {
                 throw new IOException("Unexpected data after the world save");
             }
         } catch (IOException | RuntimeException exception) {
-            throw new IOException("Could not read the world save batch from " + path.getFileName(), exception);
+            throw new CheckpointBlocker.Io("Could not read the world save batch from " + path.getFileName(),
+                    "无法读取世界存档的保存批次。请检查文件及访问权限。路径 " + path, exception);
         }
         String onDisk = root.getCompound("Data").map(data -> data.getStringOr(LEVEL_TAG, "")).orElse("");
         if (!expected.toString().equals(onDisk)) {
-            throw new IOException("Checkpoint save batch does not match " + path.getFileName());
+            throw new CheckpointBlocker.Io("Checkpoint save batch does not match " + path.getFileName(),
+                    "世界存档与检查点批次不符。请检查保存是否完整、文件是否成套。路径 " + path);
         }
     }
 }

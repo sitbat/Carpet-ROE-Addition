@@ -48,6 +48,7 @@
     "RealPlayerLoginAccessor",
     "RealPlayerMenuMixin",
     "RealPlayerShutdownMixin",
+    "RoeCommandSourceAccess",
     "TicketTypeMixin",
     "TicketStorageMixin"
   ],

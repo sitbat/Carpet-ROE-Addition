@@ -3,11 +3,13 @@ package dev.roe.carpet.addition.checkpoint;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.logging.LogUtils;
 import dev.roe.carpet.addition.CarpetRoeSettings;
+import dev.roe.carpet.addition.command.RoeCommandFeedback;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -15,10 +17,12 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.GZIPInputStream;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.nbt.CompoundTag;
@@ -27,6 +31,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -40,7 +45,8 @@ public final class CheckpointRestart {
     private static final int LEGACY_FORMAT = 1;
     private static final int UNBOUND_FORMAT = 2;
     private static final int FORMAT = 3;
-    private static final long NBT_LIMIT = 64L * 1024 * 1024;
+    private static final long MEBIBYTE = 1024L * 1024;
+    private static final long NBT_LIMIT = 64 * MEBIBYTE;
     // Version 1 accounts for a compound, field names and boxed numbers for each scheduled tick.
     private static final long LEGACY_NBT_LIMIT = 160L * 1024 * 1024;
     private static final long SLOW_RECOVERY_AFTER = TimeUnit.SECONDS.toNanos(60);
@@ -59,8 +65,8 @@ public final class CheckpointRestart {
     private UUID recoveryBatch;
     private boolean checkpointCommitted;
     private boolean recoveryApplied;
-    private String failure;
-    private String waitingFor = "";
+    private RecoveryFailure failure;
+    private RecoveryWaiting waitingFor;
     private long waitStartedAt;
     private long nextPoll;
     private boolean reportedSlowRecovery;
@@ -185,7 +191,8 @@ public final class CheckpointRestart {
             LOGGER.info("Read restart checkpoint format {} ({} bytes of NBT accounting)",
                     job.saved.format(), job.saved.nbtUsage());
         } catch (IOException | RuntimeException exception) {
-            job.failRecovery("Could not read the restart checkpoint", exception);
+            job.failRecovery("Could not read the restart checkpoint",
+                    "无法读取检查点。请检查文件及服务端日志。路径 " + job.file, exception);
         }
     }
 
@@ -219,114 +226,222 @@ public final class CheckpointRestart {
         CheckpointRestart job = current;
         if (!CarpetRoeSettings.checkpointRestart || job == null || job.server != source.getServer()
                 || job.paused || job.requestedStop != null) {
-            source.sendFailure(Component.literal("A checkpoint stop is not available."));
+            source.sendFailure(Component.literal(RoeCommandFeedback.isPlayer(source)
+                    ? stopUnavailableInGame(source, job) : "A checkpoint stop is not available."));
             return 0;
         }
         job.requestedStop = source;
-        source.sendSuccess(() -> Component.literal("A checkpoint stop is queued for the end of this game tick."), true);
+        RoeCommandFeedback.success(source, "A checkpoint stop is queued for the end of this game tick.",
+                Component.literal("已排队停服，将在本游戏刻结束后写入检查点。"), true);
         return 1;
+    }
+
+    private static String stopUnavailableInGame(CommandSourceStack source, CheckpointRestart job) {
+        if (job == null || job.server != source.getServer()) {
+            return "服务器正在启动，暂不能安排检查点停服。";
+        }
+        if (job.recovering) {
+            return job.failure == null ? "正在恢复检查点，暂不能安排停服。请在控制台运行 checkpointRestart status。"
+                    : "检查点恢复失败，暂不能安排停服。请在控制台运行 checkpointRestart status。";
+        }
+        if (job.requestedStop != null) {
+            return "已排队停服，请等待检查点写入结果。";
+        }
+        return job.paused ? "正在写入检查点，请等待停服结果。"
+                : "检查点重启规则未开启。请先开启规则再试。";
     }
 
     private static int check(CommandSourceStack source) {
         CheckpointRestart job = current;
+        boolean inGame = RoeCommandFeedback.isPlayer(source);
         if (job == null || job.server != source.getServer()) {
-            source.sendFailure(Component.literal("Checkpoint preflight is unavailable while the server is starting."));
+            source.sendFailure(Component.literal(inGame ? "服务器正在启动，暂不能预检。"
+                    : "Checkpoint preflight is unavailable while the server is starting."));
             return 0;
         }
         if (job.recovering || job.requestedStop != null) {
-            source.sendFailure(Component.literal("Checkpoint preflight is unavailable. " + job.statusMessage()));
+            source.sendFailure(Component.literal(inGame ? job.preflightUnavailableInGame()
+                    : "Checkpoint preflight is unavailable. " + job.statusMessage()));
             return 0;
         }
         if (!CarpetRoeSettings.checkpointRestart || job.paused) {
-            source.sendFailure(Component.literal("Checkpoint preflight is unavailable."));
+            String message = "Checkpoint preflight is unavailable.";
+            if (inGame) {
+                message = job.paused ? "世界已暂停，暂不能预检。" : "检查点重启规则未开启，暂不能预检。";
+            }
+            source.sendFailure(Component.literal(message));
             return 0;
         }
 
-        List<String> blockers = new ArrayList<>();
-        FakePlayerCheckpoint.captureBlockers(job.server, blocker -> blockers.add(blocker.getMessage()));
+        List<IllegalStateException> blockers = new ArrayList<>();
+        FakePlayerCheckpoint.captureBlockers(job.server, blockers::add);
         for (var level : job.server.getAllLevels()) {
             try {
                 CheckpointRandomState.checkCanCapture(level.getRandom(), level.dimension().identifier().toString());
             } catch (IllegalStateException blocker) {
-                blockers.add(blocker.getMessage());
+                blockers.add(blocker);
             }
         }
         try {
-            String occupied = job.markerPathBlocker();
-            if (occupied != null) {
-                blockers.add(occupied);
+            CheckpointBlocker markerBlocker = job.markerPathBlocker();
+            if (markerBlocker != null) {
+                blockers.add(markerBlocker);
             }
         } catch (SecurityException exception) {
-            blockers.add("Could not inspect the restart checkpoint path. Check access to the world's data directory.");
+            blockers.add(job.markerPathInaccessible());
         }
-        reportCapacity(source, blockers);
+        var estimate = checkCapacity(job.server, blockers);
+        if (!inGame && estimate != null) {
+            reportCapacity(source, estimate);
+        }
         if (blockers.isEmpty()) {
-            source.sendSuccess(() -> Component.literal("Checkpoint preflight passed for current state. "
-                    + "Checkpoint stop still verifies the saved files."), false);
+            if (inGame) {
+                source.sendSuccess(() -> Component.literal("检查点预检通过").withStyle(ChatFormatting.GREEN)
+                        .withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(
+                                Component.literal("只检查当前状态，正式停服仍会验证存档。")))), false);
+                source.sendSuccess(() -> Component.literal("待执行更新  方块 %d 项 · 流体 %d 项"
+                        .formatted(estimate.blocks(), estimate.fluids())), false);
+            } else {
+                source.sendSuccess(() -> Component.literal("Checkpoint preflight passed for current state. "
+                        + "Checkpoint stop still verifies the saved files."), false);
+            }
             return 1;
         }
-        source.sendFailure(Component.literal("Checkpoint preflight found " + blockers.size() + " blocking condition(s)."));
-        for (String blocker : blockers) {
-            source.sendFailure(Component.literal(blocker));
+        source.sendFailure(Component.literal(inGame ? "检查点预检未通过（" + blockers.size() + " 项）"
+                : "Checkpoint preflight found " + blockers.size() + " blocking condition(s)."));
+        for (IllegalStateException blocker : blockers) {
+            source.sendFailure(Component.literal(inGame ? blockerInGame(blocker) : blocker.getMessage()));
         }
         return 0;
     }
 
-    private static void reportCapacity(CommandSourceStack source, List<String> blockers) {
+    private String preflightUnavailableInGame() {
+        if (failure != null) {
+            return "检查点恢复出错。请查看服务端日志。";
+        }
+        if (recovering) {
+            return waitingFor == null ? "正在准备恢复检查点，暂不能预检。"
+                    : "正在等待检查点恢复。请在控制台运行 checkpointRestart status。";
+        }
+        return "已排队停服，暂不能预检。";
+    }
+
+    private static String blockerInGame(IllegalStateException blocker) {
+        if (blocker instanceof CheckpointBlocker known) {
+            return known.chatMessage();
+        }
+        LOGGER.warn("Could not finish a checkpoint preflight check", blocker);
+        return "有一项检查无法完成。请查看服务端日志。";
+    }
+
+    private static CheckpointScheduledTicks.Estimate checkCapacity(MinecraftServer server,
+                                                                   List<IllegalStateException> blockers) {
         CheckpointScheduledTicks.Estimate estimate;
         try {
-            estimate = CheckpointScheduledTicks.estimate(source.getServer());
+            estimate = CheckpointScheduledTicks.estimate(server);
         } catch (RuntimeException exception) {
             LOGGER.warn("Could not inspect scheduled ticks during checkpoint preflight", exception);
-            blockers.add("Could not inspect the scheduled tick queues. Check the server log.");
-            return;
+            blockers.add(new CheckpointBlocker("Could not inspect the scheduled tick queues. Check the server log.",
+                    "无法统计待执行更新。请查看服务端日志。"));
+            return null;
         }
         long minimumBytes = estimate.minimumBytes();
+        if (minimumBytes > NBT_LIMIT) {
+            long limitMiB = NBT_LIMIT / MEBIBYTE;
+            String usage = minimumBytes - NBT_LIMIT < MEBIBYTE / 100
+                    ? "下限略超 " + limitMiB + " MiB"
+                    : String.format(Locale.ROOT, "下限约 %.2f MiB / %d MiB", minimumBytes / (double) MEBIBYTE, limitMiB);
+            blockers.add(new CheckpointBlocker("Scheduled ticks exceed the restart checkpoint read budget. "
+                    + "Let pending ticks run and check again before stopping.",
+                    "待执行更新已超限（" + usage + "）。等部分更新执行后重查。"));
+        }
+        return estimate;
+    }
+
+    private static void reportCapacity(CommandSourceStack source, CheckpointScheduledTicks.Estimate estimate) {
         source.sendSuccess(() -> Component.literal("Scheduled ticks in checkpoint scope: %d block, %d fluid. "
                 .formatted(estimate.blocks(), estimate.fluids())
-                + "At least " + minimumBytes + " bytes of the " + NBT_LIMIT
+                + "At least " + estimate.minimumBytes() + " bytes of the " + NBT_LIMIT
                 + " byte NBT read budget for packed rows alone."), false);
-        if (minimumBytes > NBT_LIMIT) {
-            blockers.add("Scheduled ticks exceed the restart checkpoint read budget. "
-                    + "Let pending ticks run and check again before stopping.");
-        }
     }
 
     private static int status(CommandSourceStack source) {
         CheckpointRestart job = current;
-        String message = job == null || job.server != source.getServer()
-                ? "No restart checkpoint is active." : job.statusMessage();
-        source.sendSuccess(() -> Component.literal(message), false);
+        boolean active = job != null && job.server == source.getServer();
+        if (!RoeCommandFeedback.isPlayer(source)) {
+            source.sendSuccess(() -> Component.literal(active ? job.statusMessage() : "No restart checkpoint is active."), false);
+        } else if (active) {
+            job.sendStatusInGame(source);
+        } else {
+            source.sendSuccess(() -> Component.literal("当前没有检查点任务。"), false);
+        }
         return 1;
     }
 
     private String statusMessage() {
         if (failure != null) {
-            return "Checkpoint recovery paused: " + failure;
+            return "Checkpoint recovery paused: " + failure.diagnostic();
         }
         if (recovering) {
-            return waitingFor.isEmpty() ? "Preparing checkpoint recovery."
-                    : "Checkpoint recovery is waiting for " + waitingFor;
+            return waitingFor == null ? "Preparing checkpoint recovery."
+                    : "Checkpoint recovery is waiting for " + waitingFor.diagnostic();
         }
         return requestedStop == null ? "No restart checkpoint is active." : "Checkpoint stop is queued.";
+    }
+
+    private void sendStatusInGame(CommandSourceStack source) {
+        if (failure != null) {
+            source.sendSuccess(() -> Component.literal("检查点恢复失败，世界保持暂停。").withStyle(ChatFormatting.RED), false);
+            source.sendSuccess(() -> Component.literal(failure.chatMessage()), false);
+        } else if (recovering) {
+            if (waitingFor == null) {
+                source.sendSuccess(() -> Component.literal("正在准备恢复检查点，世界保持暂停。"), false);
+            } else {
+                source.sendSuccess(() -> Component.literal("检查点正在等待恢复，世界保持暂停。"), false);
+                int displayed = Math.min(3, waitingFor.details().size());
+                for (CheckpointWait detail : waitingFor.details().subList(0, displayed)) {
+                    source.sendSuccess(() -> Component.literal(detail.chatMessage()), false);
+                }
+                int other = waitingFor.total() - displayed;
+                if (other > 0) {
+                    source.sendSuccess(() -> Component.literal("另有 " + other + " 项尚未就绪。"), false);
+                }
+            }
+        } else if (requestedStop != null) {
+            source.sendSuccess(() -> Component.literal("已排队停服，正在等待本游戏刻结束。"), false);
+        } else if (checkpointCommitted) {
+            source.sendSuccess(() -> Component.literal("检查点已写入，服务器正在停服。"), false);
+        } else if (paused) {
+            source.sendSuccess(() -> Component.literal("正在写入检查点，请等待停服结果。"), false);
+        } else {
+            source.sendSuccess(() -> Component.literal("当前没有检查点任务。"), false);
+        }
     }
 
     private static int retry(CommandSourceStack source) {
         CheckpointRestart job = current;
         if (job == null || job.server != source.getServer() || !job.recovering || job.dimensions == null) {
-            source.sendFailure(Component.literal("There is no prepared checkpoint recovery to retry."));
+            String message = "There is no prepared checkpoint recovery to retry.";
+            if (RoeCommandFeedback.isPlayer(source)) {
+                message = job != null && job.server == source.getServer() && job.recovering
+                        ? "尚未完成恢复准备，无法重试。请先运行 /checkpointRestart status。"
+                        : "当前没有可重试的检查点恢复。";
+            }
+            source.sendFailure(Component.literal(message));
             return 0;
         }
         job.failure = null;
         job.startWaiting();
-        source.sendSuccess(() -> Component.literal("Retrying checkpoint recovery."), true);
+        RoeCommandFeedback.success(source, "Retrying checkpoint recovery.",
+                Component.literal("已安排重新检查恢复条件，世界仍保持暂停。"), true);
         return 1;
     }
 
     private static int cancel(CommandSourceStack source) {
         CheckpointRestart job = current;
         if (job == null || job.server != source.getServer() || !job.recovering) {
-            source.sendFailure(Component.literal("No checkpoint recovery is active."));
+            source.sendFailure(Component.literal(RoeCommandFeedback.isPlayer(source)
+                    ? "当前没有可取消的检查点恢复。" : "No checkpoint recovery is active."));
             return 0;
         }
         try {
@@ -341,10 +456,16 @@ public final class CheckpointRestart {
             }
             job.releaseSimulation();
         } catch (IOException | RuntimeException exception) {
-            job.failRecovery("Could not cancel checkpoint recovery", exception);
+            job.failRecovery("Could not cancel checkpoint recovery",
+                    "请检查检查点路径的访问权限及服务端日志。路径 " + job.file, exception);
+            if (RoeCommandFeedback.isPlayer(source)) {
+                source.sendFailure(Component.literal("取消检查点失败，世界仍保持暂停。"));
+                source.sendFailure(Component.literal(job.failure.chatMessage()));
+            }
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("Discarded the restart checkpoint and resumed the world."), true);
+        RoeCommandFeedback.success(source, "Discarded the restart checkpoint and resumed the world.",
+                Component.literal("已放弃本次检查点，世界已恢复运行。").withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
@@ -358,18 +479,37 @@ public final class CheckpointRestart {
             server.tickRateManager().setFrozen(true);
             saveCheckpoint();
         } catch (IOException | RuntimeException exception) {
-            LOGGER.error("Checkpoint stop failed", exception);
+            LOGGER.error("Checkpoint stop failed", exception instanceof RealPlayerSessions.CheckpointInventoryException inventory
+                    ? CheckpointBlocker.legacyIo(inventory) : CheckpointBlocker.forLog(exception));
             paused = false;
             server.tickRateManager().setFrozen(alreadyFrozen);
-            source.sendFailure(Component.literal("Checkpoint stop failed: " + exception.getMessage()));
+            if (RoeCommandFeedback.isPlayer(source)) {
+                source.sendFailure(Component.literal("检查点写入失败，已取消停服。"));
+                source.sendFailure(Component.literal(stopFailureInGame(exception)));
+            } else {
+                source.sendFailure(Component.literal("Checkpoint stop failed: " + exception.getMessage()));
+            }
             return;
         }
         LOGGER.info("Checkpoint saved; stopping the server");
         try {
-            source.sendSuccess(() -> Component.literal("Checkpoint saved; stopping the server"), true);
+            RoeCommandFeedback.success(source, "Checkpoint saved; stopping the server",
+                    Component.literal("检查点已写入，服务器正在停服。").withStyle(ChatFormatting.GREEN), true);
         } finally {
             server.halt(false);
         }
+    }
+
+    private String stopFailureInGame(Exception exception) {
+        if (exception instanceof RealPlayerSessions.CheckpointInventoryException inventory) {
+            return "未能保护 " + String.join("、", inventory.players())
+                    + " 的待合并物品。请检查服务端日志和恢复目录的访问权限。路径 " + inventory.pendingDirectory();
+        }
+        if (exception instanceof FileSystemException fileError && fileError.getFile() != null) {
+            return "请检查存储路径、访问权限及服务端日志。路径 " + fileError.getFile();
+        }
+        String detail = CheckpointBlocker.chatMessage(exception);
+        return detail == null ? "请查看服务端日志，处理错误后再试。" : detail;
     }
 
     private void prepareRecovery() {
@@ -382,7 +522,8 @@ public final class CheckpointRestart {
             startWaiting();
             LOGGER.info("World simulation paused while restoring the restart checkpoint");
         } catch (IOException | RuntimeException exception) {
-            failRecovery("Could not prepare the restart checkpoint", exception);
+            failRecovery("Could not prepare the restart checkpoint",
+                    "准备恢复失败。请检查原配的完整世界存档及服务端日志。路径 " + file, exception);
         } finally {
             saved = null;
         }
@@ -417,12 +558,13 @@ public final class CheckpointRestart {
             releaseSimulation();
             LOGGER.info("Checkpoint restored; resuming world simulation");
         } catch (IOException | RuntimeException exception) {
-            failRecovery("Could not apply the restart checkpoint", exception);
+            failRecovery("Could not apply the restart checkpoint",
+                    "请检查文件访问权限和服务端日志。路径 " + file, exception);
         }
     }
 
     private boolean restoreWhenReady(long now) throws IOException {
-        List<String> missing = new ArrayList<>();
+        List<CheckpointWait> missing = new ArrayList<>();
         for (CheckpointLevelState.DimensionRestore job : dimensions) {
             job.blockers(missing);
         }
@@ -433,15 +575,12 @@ public final class CheckpointRestart {
             missing.addAll(FakePlayerCheckpoint.restore(server, fakePlayers));
         }
         if (!missing.isEmpty()) {
-            waitingFor = String.join(", ", missing.stream().limit(8).toList());
-            if (missing.size() > 8) {
-                waitingFor += " and " + (missing.size() - 8) + " more";
-            }
+            waitingFor = new RecoveryWaiting(List.copyOf(missing.subList(0, Math.min(missing.size(), 8))), missing.size());
             if (!reportedSlowRecovery && now - waitStartedAt >= SLOW_RECOVERY_AFTER) {
                 reportedSlowRecovery = true;
                 nextPoll = now + SLOW_POLL_INTERVAL;
                 LOGGER.warn("Checkpoint recovery is still waiting for {} after 60 seconds; continuing automatic checks while paused",
-                        waitingFor);
+                        waitingFor.diagnostic());
             }
             return false;
         }
@@ -477,24 +616,31 @@ public final class CheckpointRestart {
     }
 
     private void requireFreeMarkerPath() throws IOException {
-        String blocker = markerPathBlocker();
+        CheckpointBlocker blocker = markerPathBlocker();
         if (blocker != null) {
-            throw new IOException(blocker);
+            throw new CheckpointBlocker.Io(blocker.getMessage(), blocker.chatMessage());
         }
     }
 
-    private String markerPathBlocker() {
+    private CheckpointBlocker markerPathBlocker() {
         if (Files.exists(file, LinkOption.NOFOLLOW_LINKS)) {
-            return "The restart checkpoint path already exists: " + file;
+            return new CheckpointBlocker("The restart checkpoint path already exists: " + file,
+                    "旧检查点路径已占用。请先确认是否还需恢复。路径 " + file);
         }
         Path parent = file.getParent();
         if (Files.exists(parent, LinkOption.NOFOLLOW_LINKS) && !Files.isDirectory(parent)) {
-            return "The restart checkpoint parent path is not a directory: " + parent;
+            return new CheckpointBlocker("The restart checkpoint parent path is not a directory: " + parent,
+                    "检查点的上级路径不是目录。请修复该路径。路径 " + parent);
         }
         if (!Files.notExists(file, LinkOption.NOFOLLOW_LINKS)) {
-            return "Could not inspect the restart checkpoint path. Check access to the world's data directory.";
+            return markerPathInaccessible();
         }
         return null;
+    }
+
+    private CheckpointBlocker markerPathInaccessible() {
+        return new CheckpointBlocker("Could not inspect the restart checkpoint path. Check access to the world's data directory.",
+                "无法检查存档路径。请核对目录访问权限。路径 " + file.getParent());
     }
 
     private void saveWorld(UUID batch) throws IOException {
@@ -511,7 +657,8 @@ public final class CheckpointRestart {
             }
             failures.verify();
             if (!saved) {
-                throw new IOException("The server did not save the world");
+                throw new CheckpointBlocker.Io("The server did not save the world",
+                        "服务器未能保存世界。请检查存档目录和服务端日志。路径 " + file.getParent());
             }
         } finally {
             saveFailures = null;
@@ -544,7 +691,9 @@ public final class CheckpointRestart {
                     snapshot.format(), snapshot.nbtUsage());
             return snapshot.fakePlayers();
         } catch (IOException | RuntimeException exception) {
-            throw new IOException("The written restart checkpoint could not be read back: " + exception.getMessage(), exception);
+            throw new CheckpointBlocker.Io("The written restart checkpoint could not be read back: " + exception.getMessage(),
+                    "无法读回验证刚写入的检查点。请检查服务端日志及存档目录。路径 " + temporary.getParent(),
+                    CheckpointBlocker.forLog(exception));
         }
     }
 
@@ -578,7 +727,7 @@ public final class CheckpointRestart {
 
     private void releaseSimulation() {
         failure = null;
-        waitingFor = "";
+        waitingFor = null;
         saved = null;
         fakePlayers = null;
         dimensions = null;
@@ -589,9 +738,19 @@ public final class CheckpointRestart {
         server.tickRateManager().setFrozen(false);
     }
 
-    private void failRecovery(String message, Exception exception) {
-        failure = message + ": " + exception.getMessage();
-        LOGGER.error("{}; world remains paused", message, exception);
+    private void failRecovery(String message, String chatFallback, Exception exception) {
+        String detail = CheckpointBlocker.chatMessage(exception);
+        failure = new RecoveryFailure(message + ": " + exception.getMessage(), detail == null ? chatFallback : detail);
+        LOGGER.error("{}; world remains paused", message, CheckpointBlocker.forLog(exception));
+    }
+
+    private record RecoveryFailure(String diagnostic, String chatMessage) {}
+
+    private record RecoveryWaiting(List<CheckpointWait> details, int total) {
+        String diagnostic() {
+            String causes = String.join(", ", details.stream().map(CheckpointWait::diagnostic).toList());
+            return total == details.size() ? causes : causes + " and " + (total - details.size()) + " more";
+        }
     }
 
     private record Snapshot(int format, UUID saveBatch, ListTag levels, ListTag fakePlayers, long nbtUsage) {}
