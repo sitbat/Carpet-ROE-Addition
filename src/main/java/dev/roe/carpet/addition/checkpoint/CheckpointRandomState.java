@@ -8,8 +8,12 @@ import net.minecraft.world.level.levelgen.MarsagliaPolarGaussian;
 final class CheckpointRandomState {
     private CheckpointRandomState() {}
 
-    static CompoundTag capture(RandomSource source) {
-        CheckpointRandomAccess.Gaussian gaussian = gaussian(source);
+    static void checkCanCapture(RandomSource source, String location) {
+        gaussian(source, location);
+    }
+
+    static CompoundTag capture(RandomSource source, String location) {
+        CheckpointRandomAccess.Gaussian gaussian = gaussian(source, location);
         long seed = source instanceof CheckpointRandomAccess legacy ? legacy.roe$seed().get()
                 : ((CheckpointRandomAccess.SingleThreaded) source).roe$singleThreadedSeed();
         CompoundTag saved = new CompoundTag();
@@ -19,13 +23,13 @@ final class CheckpointRandomState {
         return saved;
     }
 
-    static Runnable prepare(RandomSource source, CompoundTag saved) {
-        gaussian(source);
+    static Runnable prepare(RandomSource source, CompoundTag saved, String location) {
+        gaussian(source, location);
         long seed = saved.getLong("seed").orElseThrow();
         boolean hasGaussian = saved.getBoolean("has_gaussian").orElseThrow();
         double nextGaussian = saved.getDouble("gaussian").orElseThrow();
         return () -> {
-            CheckpointRandomAccess.Gaussian gaussian = gaussian(source);
+            CheckpointRandomAccess.Gaussian gaussian = gaussian(source, location);
             if (source instanceof CheckpointRandomAccess legacy) {
                 legacy.roe$seed().set(seed);
             } else {
@@ -44,13 +48,14 @@ final class CheckpointRandomState {
         };
     }
 
-    private static CheckpointRandomAccess.Gaussian gaussian(RandomSource source) {
+    private static CheckpointRandomAccess.Gaussian gaussian(RandomSource source, String location) {
         if (source instanceof CheckpointRandomAccess legacy) {
             return (CheckpointRandomAccess.Gaussian) legacy.roe$gaussianSource();
         }
         if (source instanceof CheckpointRandomAccess.SingleThreaded singleThreaded) {
             return (CheckpointRandomAccess.Gaussian) singleThreaded.roe$singleThreadedGaussianSource();
         }
-        throw new IllegalStateException("Unsupported checkpoint random source " + source.getClass().getName());
+        throw new IllegalStateException("Unsupported checkpoint random source " + source.getClass().getName()
+                + " for " + location + ". Check whether a mod replaces the native random source.");
     }
 }

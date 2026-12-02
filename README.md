@@ -72,16 +72,35 @@
 
 自动存档和会话结束只将物品变更合并回目标存档。真人登录时，服务器先回收假人并保存物品，再从真人原来的下线维度、坐标和朝向进服。存档写入异常会记到服务端日志并阻止此次交接。
 
+玩家 `.dat` 在会话运行期间被替换时，服务器保留外部文件，并把未落盘的物品变更写入 `<world>/data/roe-realplayer-pending/<UUID>.dat`。待处理记录包含原物品、会话物品、账号 UUID 和版本标识。会话仍在线时，`kill` 会报告冲突。关服后，待处理记录会阻止同账号重新开启会话、真人登录或以相同 UUID 生成普通 Carpet 假人，直到管理员处理。GCA 2.12.10+build.105 的 `/bot load` 和驻留恢复也会在解析 UUID 后检查同一记录，拒绝原因写入服务端日志。如果待处理记录出现时，非托管假人已经用该 UUID 在线，原版保存仍会跳过该假人的玩家文件、统计和进度。
+
+管理员可在关闭玩家和会话后处理记录。命令使用原版服务端所有者权限，独立于 `commandRealPlayer` 的配置。
+
+```text
+/realplayerRecovery <UUID> inspect
+/realplayerRecovery <UUID> apply <revision>
+/realplayerRecovery <UUID> archive <revision>
+```
+
+`inspect` 显示待处理文件和当前修订 UUID。服务器会验证原物品和提议中的物品、槽位及字段类型。记录损坏时，保留玩家文件及待处理记录，管理员可离线取证和处理。若当前玩家存档的物品仍与记录中的原物品相同，且归档状态可核对，`apply` 会合并记录里的物品并归档。若归档曾中断，只有在确认物品已经写入时才可重试并补归档。可安全升级的旧玩家文件也可套用，升级会改变非物品字段时需手工合并。
+
+若当前物品已发生其他变化，先备份玩家存档及待处理记录，再离线核对记录的 `base_items` 和 `proposed_items` 并手工合并。确认处理完毕后执行 `archive`。已归档的记录保存在同目录的 `archive` 下。其余玩家数据由当前 `.dat` 保留，包括下线位置。
+
+检查点停服需要先完成物品保存或待处理记录写入。两者都失败时，关服会被拒绝，原会话继续运行。普通 `stop` 也会尝试写入待处理记录。如果存储故障使保存和保护都失败，普通关服会在日志说明并继续退出。强制终止进程时只能依靠此前成功写入的记录。
+
+从备份还原或手工修改玩家存档前，请先停服，避免外部工具在服务端校对并替换文件的同时写入。
+
 ### 检查点重启
 
 `checkpointRestart` 是可热切换的实验性规则。拥有原版停服权限的管理员可以在完整游戏刻结束时写入检查点并正常关服。
 
 ```text
 /carpet setDefault checkpointRestart true
+/checkpointRestart check
 /checkpointRestart stop
 ```
 
-有在线普通假人时，还需先用 `/carpet setDefault fakePlayerResident true` 持久开启 GCA 驻留。从同一存档启动后，模拟保持暂停，区块和常驻假人就绪后自动继续。用 `/checkpointRestart status` 查看等待项。 [检查点操作手册和故障处理](docs/checkpoint-restart.md)
+`check` 只读汇总当前停服阻塞和计划刻容量下限。实际停服会保存并读回检查点，核对检查点与世界的同次保存批次。有在线普通假人时，还需先用 `/carpet setDefault fakePlayerResident true` 持久开启 GCA 驻留。从同一存档启动后，模拟保持暂停，区块和常驻假人就绪后自动继续。用 `/checkpointRestart status` 查看等待项。 [检查点操作手册和故障处理](docs/checkpoint-restart.md)
 
 ## 实现与兼容性
 

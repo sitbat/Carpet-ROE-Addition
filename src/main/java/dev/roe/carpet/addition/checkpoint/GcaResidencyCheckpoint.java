@@ -29,7 +29,11 @@ public final class GcaResidencyCheckpoint {
     public static void requireEnabled() {
         SettingsManager settings = CarpetServer.settingsManager;
         CarpetRule<?> rule = settings.getCarpetRule(RULE);
-        if (!FabricLoader.getInstance().isModLoaded("gca") || rule == null || !Boolean.TRUE.equals(rule.value())) {
+        if (!FabricLoader.getInstance().isModLoaded("gca") || rule == null) {
+            throw new IllegalStateException("Install compatible GCA and persist fakePlayerResident, or log out the "
+                    + "online fake players before checkpointing.");
+        }
+        if (!Boolean.TRUE.equals(rule.value())) {
             throw new IllegalStateException("Enable GCA fakePlayerResident with /carpet setDefault fakePlayerResident true "
                     + "before checkpointing online fake players.");
         }
@@ -37,7 +41,8 @@ public final class GcaResidencyCheckpoint {
         try {
             saved = readStartupRules(settings).get(RULE);
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            throw new IllegalStateException("Could not verify the persisted GCA fakePlayerResident rule.", exception);
+            throw new IllegalStateException("Could not verify the persisted GCA fakePlayerResident rule. "
+                    + "Check the world's Carpet configuration.", exception);
         }
         boolean enabledAtStartup = switch (saved) {
             case String value when value.equals("true") -> true;

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,23 +42,48 @@ public final class FakePlayerCheckpoint {
     }
 
     public static void checkCanCapture(MinecraftServer server) {
+        captureBlockers(server, blocker -> {
+            throw blocker;
+        });
+    }
+
+    static void captureBlockers(MinecraftServer server, Consumer<IllegalStateException> report) {
         List<EntityPlayerMPFake> players = checkpointPlayers(server);
         if (players.isEmpty()) {
             return;
         }
-        GcaResidencyCheckpoint.requireEnabled();
+        try {
+            GcaResidencyCheckpoint.requireEnabled();
+        } catch (IllegalStateException blocker) {
+            var names = players.stream().map(ServerPlayer::getPlainTextName).toList();
+            report.accept(new IllegalStateException(blocker.getMessage() + " Online fake players: "
+                    + String.join(", ", names) + ".", blocker));
+        }
         for (EntityPlayerMPFake player : players) {
-            if (player.isSleeping() || player.containerMenu != player.inventoryMenu) {
-                throw unsupported(player, "sleeping or viewing a container");
+            if (player.isSleeping()) {
+                report.accept(unsupported(player, "sleeping", "Wake the fake player."));
+            }
+            if (player.containerMenu != player.inventoryMenu) {
+                report.accept(unsupported(player, "viewing a container", "Close the fake player's container."));
             }
             if (player.fishing != null) {
-                throw unsupported(player, "a fishing hook is cast");
+                report.accept(unsupported(player, "a fishing hook is cast", "Reel in the fishing hook."));
             }
-            OrgFakePlayerCheckpoint.checkCanCapture(player);
+            try {
+                OrgFakePlayerCheckpoint.checkCanCapture(player);
+            } catch (IllegalStateException blocker) {
+                report.accept(blocker);
+            }
             Entity vehicle = player.getVehicle();
             if (player.isVehicle() || (vehicle != null && (!(vehicle instanceof AbstractMinecart)
                     || vehicle.isPassenger() || vehicle.getPassengers().size() != 1))) {
-                throw unsupported(player, "riding or carrying an unsupported passenger arrangement");
+                report.accept(unsupported(player, "riding or carrying an unsupported passenger arrangement",
+                        "Dismount and remove other passengers. A fake player can ride alone in a minecart."));
+            }
+            try {
+                CheckpointRandomState.checkCanCapture(player.getRandom(), player.getPlainTextName());
+            } catch (IllegalStateException blocker) {
+                report.accept(blocker);
             }
         }
     }
@@ -81,7 +107,7 @@ public final class FakePlayerCheckpoint {
             snapshot.put("actions", actionPack(player).roe$captureActions());
             snapshot.put("item_state", FakePlayerItemState.capture(player));
             snapshot.put("mining", ((MiningState) player.gameMode).roe$captureMining());
-            snapshot.put("actor_random", CheckpointRandomState.capture(player.getRandom()));
+            snapshot.put("actor_random", CheckpointRandomState.capture(player.getRandom(), player.getPlainTextName()));
             GcaFakePlayerCheckpoint.capture(player, snapshot);
             OrgFakePlayerCheckpoint.capture(player, snapshot);
             Entity vehicle = player.getVehicle();
@@ -162,7 +188,7 @@ public final class FakePlayerCheckpoint {
         Runnable restoreItems = entry.getCompound("item_state").map(state -> FakePlayerItemState.prepare(player, state)).orElse(() -> {});
         Runnable restoreMining = entry.getCompound("mining").map(((MiningState) player.gameMode)::roe$prepareMining).orElse(() -> {});
         Runnable restoreRandom = entry.getCompound("actor_random")
-                .map(state -> CheckpointRandomState.prepare(player.getRandom(), state)).orElse(() -> {});
+                .map(state -> CheckpointRandomState.prepare(player.getRandom(), state, player.getPlainTextName())).orElse(() -> {});
         Runnable restoreGca = GcaFakePlayerCheckpoint.prepare(player, entry);
         Runnable restoreOrg = OrgFakePlayerCheckpoint.prepare(player, entry);
         return () -> {
@@ -224,8 +250,8 @@ public final class FakePlayerCheckpoint {
         return tag;
     }
 
-    private static IllegalStateException unsupported(ServerPlayer player, String reason) {
-        return new IllegalStateException("Cannot checkpoint " + player.getPlainTextName() + " while " + reason + ".");
+    private static IllegalStateException unsupported(ServerPlayer player, String reason, String remedy) {
+        return new IllegalStateException("Cannot checkpoint " + player.getPlainTextName() + " while " + reason + ". " + remedy);
     }
 
     public static void validateMiningTarget(ServerLevel level, BlockPos pos, CompoundTag block) {

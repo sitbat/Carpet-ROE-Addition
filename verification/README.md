@@ -134,13 +134,14 @@ python -B verification/compare_traces.py trace `
 
 ## 检查点命令冒烟测试
 
-用同一个启动脚本和两次独立 JVM 进程验证当前发行版的 `/checkpointRestart stop`。以下用例新建一份空超平坦世界，检查计划停服写入标记，以及下一次启动自动恢复并消费标记。它沿用上面设置的 `$Prepared`、`$Scratch`、`$Carpet` 和 `$Roe`，只需 Fabric、Carpet 和发行 JAR。
+用同一个启动脚本和两次独立 JVM 进程验证 `/checkpointRestart check` 和 `/checkpointRestart stop`。以下用例新建一份空超平坦世界，检查当前预检能通过、计划停服写入标记，以及下一次启动自动恢复并消费标记。它沿用上面设置的 `$Prepared`、`$Scratch`、`$Carpet` 和 `$Roe`，只需 Fabric、Carpet 和发行 JAR。
 
 ```powershell
 $Run = Join-Path $Scratch 'checkpoint-command'
 $Marker = Join-Path $Run 'world/data/roe-restart-checkpoint.dat'
 python -B verification/run_server.py --run-dir $Run --prepared-server $Prepared --accept-eula `
     --mod $Carpet --mod $Roe --rule carpet.conf checkpointRestart true `
+    --after-start 'checkpointRestart check' 'Checkpoint preflight passed for current state' `
     --after-start 'checkpointRestart stop' 'Checkpoint saved; stopping the server'
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Marker)) { throw 'Checkpoint stop failed' }
 

@@ -1,5 +1,6 @@
 package dev.roe.carpet.addition.realplayer;
 
+import carpet.patches.EntityPlayerMPFake;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -9,6 +10,7 @@ import java.util.Set;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,6 +32,18 @@ public final class RealPlayerCommand {
                                 context.getSource(), StringArgumentType.getString(context, "player"))))
                         .then(Commands.literal("kill").executes(closeSession))
                         .then(Commands.literal("despawn").executes(closeSession))));
+        dispatcher.register(Commands.literal("realplayerRecovery")
+                .requires(source -> !(source.getEntity() instanceof EntityPlayerMPFake)
+                        && Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_OWNERS).test(source))
+                .then(Commands.argument("owner", UuidArgument.uuid())
+                        .then(Commands.literal("inspect").executes(context -> RealPlayerRecovery.inspect(
+                                context.getSource(), UuidArgument.getUuid(context, "owner"))))
+                        .then(Commands.literal("apply").then(Commands.argument("revision", UuidArgument.uuid())
+                                .executes(context -> RealPlayerRecovery.resolve(context.getSource(),
+                                        UuidArgument.getUuid(context, "owner"), UuidArgument.getUuid(context, "revision"), true))))
+                        .then(Commands.literal("archive").then(Commands.argument("revision", UuidArgument.uuid())
+                                .executes(context -> RealPlayerRecovery.resolve(context.getSource(),
+                                        UuidArgument.getUuid(context, "owner"), UuidArgument.getUuid(context, "revision"), false))))));
     }
 
     private static int spawn(CommandSourceStack source, String name) {

@@ -46,8 +46,9 @@ public final class CheckpointLevelState {
         bootstrapTicket = type;
     }
 
-    static ListTag capture(MinecraftServer server) {
+    static ListTag capture(MinecraftServer server, long nbtBudget) {
         ListTag levels = new ListTag();
+        var tickBudget = new CheckpointScheduledTicks.CaptureBudget(nbtBudget);
         for (ServerLevel level : server.getAllLevels()) {
             CompoundTag state = new CompoundTag();
             state.putString("dimension", level.dimension().identifier().toString());
@@ -59,7 +60,7 @@ public final class CheckpointLevelState {
             state.put("entity_order", captureEntityOrder(level));
             state.put("random", captureRandom(level));
             state.put("spawners", CheckpointSpawnerState.capture(level));
-            state.put("scheduled_ticks", CheckpointScheduledTicks.capture(level));
+            state.put("scheduled_ticks", CheckpointScheduledTicks.capture(level, tickBudget));
             state.put("tickets", captureTickets(level));
             levels.add(state);
         }
@@ -124,7 +125,7 @@ public final class CheckpointLevelState {
     }
 
     private static CompoundTag captureRandom(ServerLevel level) {
-        CompoundTag saved = CheckpointRandomState.capture(level.getRandom());
+        CompoundTag saved = CheckpointRandomState.capture(level.getRandom(), level.dimension().identifier().toString());
         saved.putInt("block_positions", ((CheckpointTickersAccess) level).roe$randomBlockPosition());
         return saved;
     }
@@ -150,7 +151,14 @@ public final class CheckpointLevelState {
         return saved;
     }
 
-    static List<DimensionRestore> prepare(MinecraftServer server, ListTag levels) {
+    static void validateScheduledTicks(ListTag levels) {
+        for (Tag tag : levels) {
+            var dimension = (CompoundTag) tag;
+            CheckpointScheduledTicks.validate(dimension.getCompound("scheduled_ticks").orElseThrow(), false);
+        }
+    }
+
+    static List<DimensionRestore> prepare(MinecraftServer server, ListTag levels, boolean legacy) {
         List<DimensionRestore> jobs = new ArrayList<>();
         for (Tag tag : levels) {
             CompoundTag saved = (CompoundTag) tag;
@@ -159,7 +167,7 @@ public final class CheckpointLevelState {
             if (level == null || level.getGameTime() != saved.getLongOr("time", Long.MIN_VALUE)) {
                 throw new IllegalStateException("Checkpoint time or dimension does not match " + dimension);
             }
-            jobs.add(new DimensionRestore(level, saved));
+            jobs.add(new DimensionRestore(level, saved, legacy));
         }
         // Validate every dimension and event before installing any startup ticket.
         for (DimensionRestore job : jobs) {
@@ -181,7 +189,7 @@ public final class CheckpointLevelState {
         private final CheckpointScheduledTicks.Restore scheduledTicks;
         private final Runnable restoreSpawners;
 
-        private DimensionRestore(ServerLevel level, CompoundTag saved) {
+        private DimensionRestore(ServerLevel level, CompoundTag saved, boolean legacy) {
             this.level = level;
             blockEntityOrder = saved.getLongArray("block_entity_order").orElseThrow();
             for (Tag tag : saved.getList("entity_order").orElseThrow()) {
@@ -192,10 +200,10 @@ public final class CheckpointLevelState {
                 entityOrder.put(new UUID(entry[0], entry[1]), entry[2] == 1);
             }
             CompoundTag random = saved.getCompound("random").orElseThrow();
-            restoreLevelRandom = CheckpointRandomState.prepare(level.getRandom(), random);
+            restoreLevelRandom = CheckpointRandomState.prepare(level.getRandom(), random, level.dimension().identifier().toString());
             randomBlockPosition = random.getInt("block_positions").orElseThrow();
             restoreSpawners = CheckpointSpawnerState.prepare(level, saved.getCompound("spawners"));
-            scheduledTicks = CheckpointScheduledTicks.prepare(level, saved.getCompound("scheduled_ticks").orElseThrow());
+            scheduledTicks = CheckpointScheduledTicks.prepare(level, saved.getCompound("scheduled_ticks").orElseThrow(), legacy);
             for (Tag tag : saved.getList("tickets").orElseThrow()) {
                 CompoundTag entry = (CompoundTag) tag;
                 ChunkPos pos = ChunkPos.unpack(entry.getLong("chunk").orElseThrow());

@@ -3,17 +3,24 @@ package dev.roe.carpet.addition.checkpoint;
 import dev.roe.carpet.addition.mixin.CheckpointScheduledTicksAccess;
 import dev.roe.carpet.addition.mixin.CheckpointSubTickAccess;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.LongTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -24,14 +31,41 @@ import net.minecraft.world.ticks.LevelChunkTicks;
 import net.minecraft.world.ticks.LevelTicks;
 import net.minecraft.world.ticks.ScheduledTick;
 import net.minecraft.world.ticks.TickPriority;
+import org.jspecify.annotations.Nullable;
 
 public final class CheckpointScheduledTicks {
+    private static final int BYTES_PER_PACKED_TICK = 3 * Long.BYTES + Integer.BYTES + Byte.BYTES;
+    private static final long PACKED_Y_MASK = (1L << BlockPos.PACKED_Y_LENGTH) - 1;
+
     private CheckpointScheduledTicks() {}
 
-    public static CompoundTag capture(ServerLevel level) {
+    public static CompoundTag capture(ServerLevel level, CaptureBudget budget) {
+        ListTag chunks = new ListTag();
+        forEachCapturedChunk(level, (packed, blockTicks, fluidTicks) -> {
+            budget.accountRows(blockTicks.count() + (long) fluidTicks.count());
+            CompoundTag chunk = new CompoundTag();
+            chunk.putLong("chunk", packed);
+            chunk.put("blocks", captureTicks(blockTicks, BuiltInRegistries.BLOCK));
+            chunk.put("fluids", captureTicks(fluidTicks, BuiltInRegistries.FLUID));
+            chunks.add(chunk);
+        });
+        CompoundTag snapshot = new CompoundTag();
+        snapshot.putLong("next_order", ((CheckpointSubTickAccess) level).roe$subTickCount());
+        snapshot.put("chunks", chunks);
+        return snapshot;
+    }
+
+    static Estimate estimate(MinecraftServer server) {
+        Estimate estimate = new Estimate();
+        for (ServerLevel level : server.getAllLevels()) {
+            forEachCapturedChunk(level, estimate::account);
+        }
+        return estimate;
+    }
+
+    private static void forEachCapturedChunk(ServerLevel level, ChunkQueuesConsumer consumer) {
         var blocks = containers(level.getBlockTicks());
         var fluids = containers(level.getFluidTicks());
-        ListTag chunks = new ListTag();
         for (var entry : blocks.long2ObjectEntrySet()) {
             long packed = entry.getLongKey();
             ChunkPos pos = ChunkPos.unpack(packed);
@@ -40,73 +74,250 @@ public final class CheckpointScheduledTicks {
             if (tickingChunk(level, pos) == null || !unpacked(blockTicks) || !unpacked(fluidTicks)) {
                 continue;
             }
-            CompoundTag chunk = new CompoundTag();
-            chunk.putLong("chunk", packed);
-            chunk.put("blocks", captureTicks(blockTicks, BuiltInRegistries.BLOCK));
-            chunk.put("fluids", captureTicks(fluidTicks, BuiltInRegistries.FLUID));
-            chunks.add(chunk);
+            consumer.accept(packed, blockTicks, fluidTicks);
         }
-        CompoundTag snapshot = new CompoundTag();
-        snapshot.putLong("next_order", ((CheckpointSubTickAccess) level).roe$subTickCount());
-        snapshot.put("chunks", chunks);
-        return snapshot;
     }
 
-    private static <T> ListTag captureTicks(LevelChunkTicks<T> container, Registry<T> registry) {
-        ListTag saved = new ListTag();
-        container.getAll().forEach(tick -> {
-            CompoundTag entry = new CompoundTag();
-            entry.putString("type", registry.getKey(tick.type()).toString());
-            entry.putLong("position", tick.pos().asLong());
-            entry.putLong("trigger", tick.triggerTick());
-            entry.putInt("priority", tick.priority().getValue());
-            entry.putLong("order", tick.subTickOrder());
-            saved.add(entry);
-        });
+    @FunctionalInterface
+    private interface ChunkQueuesConsumer {
+        void accept(long chunk, LevelChunkTicks<Block> blocks, LevelChunkTicks<Fluid> fluids);
+    }
+
+    private static <T> CompoundTag captureTicks(LevelChunkTicks<T> container, Registry<T> registry) {
+        int count = container.count();
+        ListTag types = new ListTag();
+        long[] positions = new long[count];
+        long[] triggers = new long[count];
+        long[] orders = new long[count];
+        int[] typeIndices = new int[count];
+        byte[] priorities = new byte[count];
+        if (count != 0) {
+            var indices = new Object2IntOpenHashMap<T>();
+            indices.defaultReturnValue(-1);
+            // Keep native queue encounter order, including ticks with equal comparator keys.
+            var ticks = container.getAll().iterator();
+            for (int row = 0; ticks.hasNext(); row++) {
+                ScheduledTick<T> tick = ticks.next();
+                T type = tick.type();
+                int typeIndex = indices.getInt(type);
+                if (typeIndex < 0) {
+                    typeIndex = types.size();
+                    types.add(StringTag.valueOf(registry.getKey(type).toString()));
+                    indices.put(type, typeIndex);
+                }
+                typeIndices[row] = typeIndex;
+                positions[row] = tick.pos().asLong();
+                triggers[row] = tick.triggerTick();
+                priorities[row] = (byte) tick.priority().getValue();
+                orders[row] = tick.subTickOrder();
+            }
+        }
+        CompoundTag saved = new CompoundTag();
+        saved.put("types", types);
+        saved.putLongArray("positions", positions);
+        saved.putLongArray("triggers", triggers);
+        saved.putLongArray("orders", orders);
+        saved.putIntArray("type_indices", typeIndices);
+        saved.putByteArray("priorities", priorities);
         return saved;
     }
 
-    public static Restore prepare(ServerLevel level, CompoundTag snapshot) {
-        long nextOrder = snapshot.getLong("next_order").orElseThrow();
-        if (nextOrder < 0) {
-            throw new IllegalStateException("Invalid checkpoint scheduled tick counter");
-        }
+    public static Restore prepare(ServerLevel level, CompoundTag snapshot, boolean legacy) {
         List<ChunkTicks> chunks = new ArrayList<>();
-        Set<ChunkPos> positions = new HashSet<>();
-        for (Tag tag : snapshot.getList("chunks").orElseThrow()) {
-            CompoundTag chunk = (CompoundTag) tag;
-            ChunkPos pos = ChunkPos.unpack(chunk.getLong("chunk").orElseThrow());
-            if (!positions.add(pos)) {
-                throw new IllegalStateException("Duplicate checkpoint scheduled tick chunk " + pos);
-            }
-            chunks.add(new ChunkTicks(pos,
-                    readTicks(chunk.getList("blocks").orElseThrow(), BuiltInRegistries.BLOCK, pos),
-                    readTicks(chunk.getList("fluids").orElseThrow(), BuiltInRegistries.FLUID, pos)));
-        }
+        long nextOrder = decode(snapshot, legacy, chunks);
         return new Restore(level, chunks, nextOrder);
     }
 
-    private static <T> List<ScheduledTick<T>> readTicks(ListTag saved, Registry<T> registry, ChunkPos chunk) {
-        List<ScheduledTick<T>> ticks = new ArrayList<>(saved.size());
-        Set<ScheduledTick<T>> keys = new HashSet<>();
-        for (Tag tag : saved) {
-            CompoundTag entry = (CompoundTag) tag;
-            Identifier id = Identifier.tryParse(entry.getString("type").orElseThrow());
-            if (id == null || !registry.containsKey(id)) {
-                throw new IllegalStateException("Unknown checkpoint scheduled tick type " + id);
+    public static void validate(CompoundTag snapshot, boolean legacy) {
+        decode(snapshot, legacy, null);
+    }
+
+    private static long decode(CompoundTag snapshot, boolean legacy, @Nullable List<ChunkTicks> chunks) {
+        long nextOrder = requireLong(snapshot, "next_order");
+        if (nextOrder < 0) {
+            throw new IllegalStateException("Invalid checkpoint scheduled tick counter");
+        }
+        var positions = new LongOpenHashSet();
+        for (Tag tag : snapshot.getList("chunks").orElseThrow(() -> invalidField("chunks"))) {
+            if (!(tag instanceof CompoundTag chunk)) {
+                throw invalidField("chunks");
             }
-            T type = registry.getValue(id);
-            BlockPos pos = BlockPos.of(entry.getLong("position").orElseThrow());
-            int priorityValue = entry.getInt("priority").orElseThrow();
-            TickPriority priority = TickPriority.byValue(priorityValue);
-            if (ChunkPos.pack(pos) != chunk.pack() || priority.getValue() != priorityValue
-                    || !keys.add(ScheduledTick.probe(type, pos))) {
-                throw new IllegalStateException("Invalid checkpoint scheduled tick at " + pos.toShortString());
+            long chunkKey = requireLong(chunk, "chunk");
+            ChunkPos pos = ChunkPos.unpack(chunkKey);
+            if (!positions.add(chunkKey)) {
+                throw new IllegalStateException("Duplicate checkpoint scheduled tick chunk " + pos);
             }
-            ticks.add(new ScheduledTick<>(type, pos, entry.getLong("trigger").orElseThrow(), priority,
-                    entry.getLong("order").orElseThrow()));
+            boolean restore = chunks != null;
+            List<ScheduledTick<Block>> blocks;
+            List<ScheduledTick<Fluid>> fluids;
+            if (legacy) {
+                blocks = readLegacyTicks(chunk.getList("blocks").orElseThrow(() -> invalidField("blocks")),
+                        BuiltInRegistries.BLOCK, pos, restore);
+                fluids = readLegacyTicks(chunk.getList("fluids").orElseThrow(() -> invalidField("fluids")),
+                        BuiltInRegistries.FLUID, pos, restore);
+            } else {
+                blocks = readPackedTicks(chunk.getCompound("blocks").orElseThrow(() -> invalidField("blocks")),
+                        BuiltInRegistries.BLOCK, pos, restore);
+                fluids = readPackedTicks(chunk.getCompound("fluids").orElseThrow(() -> invalidField("fluids")),
+                        BuiltInRegistries.FLUID, pos, restore);
+            }
+            if (chunks != null) {
+                chunks.add(new ChunkTicks(pos, blocks, fluids));
+            }
+        }
+        return nextOrder;
+    }
+
+    private static <T> List<ScheduledTick<T>> readPackedTicks(CompoundTag saved, Registry<T> registry, ChunkPos chunk,
+                                                             boolean restore) {
+        long[] positions = saved.getLongArray("positions").orElseThrow(() -> invalidField("positions"));
+        long[] triggers = saved.getLongArray("triggers").orElseThrow(() -> invalidField("triggers"));
+        long[] orders = saved.getLongArray("orders").orElseThrow(() -> invalidField("orders"));
+        int[] typeIndices = saved.getIntArray("type_indices").orElseThrow(() -> invalidField("type_indices"));
+        byte[] priorities = saved.getByteArray("priorities").orElseThrow(() -> invalidField("priorities"));
+        ListTag typeTable = saved.getList("types").orElseThrow(() -> invalidField("types"));
+        int count = positions.length;
+        if (triggers.length != count || orders.length != count || typeIndices.length != count
+                || priorities.length != count) {
+            throw new IllegalStateException("Mismatched checkpoint scheduled tick columns in chunk " + chunk);
+        }
+        if (typeTable.size() > Math.min(count, registry.size()) || (count != 0 && typeTable.isEmpty())) {
+            throw invalidField("types");
+        }
+        if (count == 0) {
+            return List.of();
+        }
+        List<T> types = new ArrayList<>(typeTable.size());
+        Set<T> distinctTypes = new HashSet<>();
+        for (Tag tag : typeTable) {
+            if (!(tag instanceof StringTag entry)) {
+                throw invalidField("types");
+            }
+            T type = resolveType(registry, entry.value());
+            if (!distinctTypes.add(type)) {
+                throw new IllegalStateException("Duplicate checkpoint scheduled tick type " + entry.value());
+            }
+            types.add(type);
+        }
+        var keys = new LongOpenHashSet(count);
+        List<ScheduledTick<T>> ticks = restore ? new ArrayList<>(count) : List.of();
+        for (int row = 0; row < count; row++) {
+            int typeIndex = typeIndices[row];
+            if (typeIndex < 0 || typeIndex >= types.size()) {
+                throw new IllegalStateException("Invalid checkpoint scheduled tick type index " + typeIndex
+                        + " in chunk " + chunk);
+            }
+            long position = positions[row];
+            TickPriority priority = validateTick(chunk, keys, position, priorities[row], typeIndex);
+            if (restore) {
+                ticks.add(new ScheduledTick<>(types.get(typeIndex), BlockPos.of(position), triggers[row], priority, orders[row]));
+            }
         }
         return ticks;
+    }
+
+    private static <T> List<ScheduledTick<T>> readLegacyTicks(ListTag saved, Registry<T> registry, ChunkPos chunk,
+                                                             boolean restore) {
+        if (saved.isEmpty()) {
+            return List.of();
+        }
+        var keys = new LongOpenHashSet(saved.size());
+        List<ScheduledTick<T>> ticks = restore ? new ArrayList<>(saved.size()) : List.of();
+        for (Tag tag : saved) {
+            if (!(tag instanceof CompoundTag entry)) {
+                throw invalidField("legacy tick entry");
+            }
+            T type = resolveType(registry, entry.getString("type").orElseThrow(() -> invalidField("type")));
+            long position = requireLong(entry, "position");
+            long trigger = requireLong(entry, "trigger");
+            long order = requireLong(entry, "order");
+            if (!(entry.get("priority") instanceof IntTag priorityValue)) {
+                throw invalidField("priority");
+            }
+            TickPriority priority = validateTick(chunk, keys, position, priorityValue.value(), registry.getId(type));
+            if (restore) {
+                ticks.add(new ScheduledTick<>(type, BlockPos.of(position), trigger, priority, order));
+            }
+        }
+        return ticks;
+    }
+
+    private static TickPriority validateTick(ChunkPos chunk, LongOpenHashSet keys, long position, int priorityValue, int typeIndex) {
+        int x = BlockPos.getX(position);
+        int z = BlockPos.getZ(position);
+        // A (local position, type) pair is the native queue's uniqueness key.
+        int localColumn = SectionPos.sectionRelative(x) | (SectionPos.sectionRelative(z) << SectionPos.SECTION_BITS);
+        long y = BlockPos.getY(position) & PACKED_Y_MASK;
+        long typeAndY = ((long) typeIndex << BlockPos.PACKED_Y_LENGTH) | y;
+        long key = (typeAndY << (2 * SectionPos.SECTION_BITS)) | localColumn;
+        TickPriority priority = TickPriority.byValue(priorityValue);
+        if (SectionPos.blockToSectionCoord(x) != chunk.x() || SectionPos.blockToSectionCoord(z) != chunk.z()
+                || priority.getValue() != priorityValue || !keys.add(key)) {
+            throw new IllegalStateException("Invalid or duplicate checkpoint scheduled tick at "
+                    + BlockPos.of(position).toShortString());
+        }
+        return priority;
+    }
+
+    private static <T> T resolveType(Registry<T> registry, String name) {
+        Identifier id = Identifier.tryParse(name);
+        if (id == null || !registry.containsKey(id)) {
+            throw new IllegalStateException("Unknown checkpoint scheduled tick type " + name);
+        }
+        return registry.getValue(id);
+    }
+
+    private static long requireLong(CompoundTag tag, String field) {
+        if (!(tag.get(field) instanceof LongTag value)) {
+            throw invalidField(field);
+        }
+        return value.value();
+    }
+
+    private static IllegalStateException invalidField(String field) {
+        return new IllegalStateException("Invalid checkpoint scheduled tick field " + field);
+    }
+
+    static final class Estimate {
+        private long blocks;
+        private long fluids;
+
+        private void account(long packed, LevelChunkTicks<Block> blockTicks, LevelChunkTicks<Fluid> fluidTicks) {
+            blocks += blockTicks.count();
+            fluids += fluidTicks.count();
+        }
+
+        long blocks() {
+            return blocks;
+        }
+
+        long fluids() {
+            return fluids;
+        }
+
+        long minimumBytes() {
+            return packedRowBytes(blocks + fluids);
+        }
+    }
+
+    private static long packedRowBytes(long rows) {
+        return rows * BYTES_PER_PACKED_TICK;
+    }
+
+    static final class CaptureBudget {
+        private long remainingBytes;
+
+        CaptureBudget(long nbtBudget) {
+            this.remainingBytes = nbtBudget;
+        }
+
+        private void accountRows(long rows) {
+            // Fail before allocating columns if the rows alone would exceed the read budget.
+            remainingBytes -= packedRowBytes(rows);
+            if (remainingBytes < 0) {
+                throw new IllegalStateException("Scheduled ticks exceed the restart checkpoint read budget");
+            }
+        }
     }
 
     public static final class Restore {

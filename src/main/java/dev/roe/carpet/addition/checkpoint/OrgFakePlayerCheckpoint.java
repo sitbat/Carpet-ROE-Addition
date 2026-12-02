@@ -22,7 +22,7 @@ public final class OrgFakePlayerCheckpoint {
         if (isInstalled()) {
             try {
                 requireSupportedAction(player, bridge());
-            } catch (ReflectiveOperationException | LinkageError exception) {
+            } catch (ReflectiveOperationException | IllegalArgumentException | ClassCastException | LinkageError exception) {
                 throw inaccessible(player, exception);
             }
         }
@@ -59,8 +59,7 @@ public final class OrgFakePlayerCheckpoint {
         }
         try {
             Bridge org = bridge();
-            Object active = org.getAction(player);
-            boolean stopped = org.isStopped(active);
+            boolean stopped = org.isStopped(org.getAction(player));
             if (!snapshot.contains(SNAPSHOT)) {
                 if (!stopped) {
                     throw unexpectedAction(player);
@@ -68,7 +67,7 @@ public final class OrgFakePlayerCheckpoint {
                 // A missing field represents ordinary inactive actors and older checkpoint files.
                 return () -> {};
             }
-            requireVersion();
+            requireVersion(player);
             JsonObject json = JsonParser.parseString(snapshot.getString(SNAPSHOT).orElseThrow()).getAsJsonObject();
             Object decoded = org.decode(json);
             if (!stopped) {
@@ -97,17 +96,18 @@ public final class OrgFakePlayerCheckpoint {
         }
         if (!action.getClass().getName().equals(ACTIONS + "ItemCategorizeAction")) {
             throw new IllegalStateException("Cannot checkpoint " + player.getPlainTextName()
-                    + " while ORG action " + action.getClass().getSimpleName() + " is running.");
+                    + " while ORG action " + action.getClass().getSimpleName() + " is running. Stop that ORG action.");
         }
-        requireVersion();
+        requireVersion(player);
         return true;
     }
 
-    private static void requireVersion() {
+    private static void requireVersion(EntityPlayerMPFake player) {
         String version = FabricLoader.getInstance().getModContainer(MOD).orElseThrow()
                 .getMetadata().getVersion().getFriendlyString();
         if (!version.equals("1.46.0")) {
-            throw new IllegalStateException("ORG " + version + " active action checkpoints are unsupported.");
+            throw new IllegalStateException("Cannot checkpoint " + player.getPlainTextName() + " with ORG " + version
+                    + " while an ORG action is active. Stop that ORG action.");
         }
     }
 
@@ -120,16 +120,18 @@ public final class OrgFakePlayerCheckpoint {
     }
 
     private static IllegalStateException inaccessible(EntityPlayerMPFake player, Throwable cause) {
-        return new IllegalStateException("Could not access the ORG action for " + player.getPlainTextName() + ".", cause);
+        return new IllegalStateException("Could not access the ORG action for " + player.getPlainTextName()
+                + ". Check the installed ORG version or log out the fake player.", cause);
     }
 
     private static Bridge bridge() throws ReflectiveOperationException {
         if (bridge == null) {
+            Class<?> access = Class.forName(ORG + "PeriodicTaskManagerInterface");
             Class<?> coordinator = Class.forName(ORG + "FakePlayerComponentCoordinator");
             Class<?> manager = Class.forName(ACTIONS + "FakePlayerActionManager");
             Class<?> action = Class.forName(ACTIONS + "AbstractPlayerAction");
             Class<?> serializer = Class.forName(ACTIONS + "FakePlayerActionSerializer");
-            bridge = new Bridge(coordinator.getMethod("of", EntityPlayerMPFake.class),
+            bridge = new Bridge(access.getMethod("carpet_Org_Addition$getPlayerPeriodicTaskManager"),
                     coordinator.getMethod("getFakePlayerActionManager"), manager.getMethod("getAction"),
                     action.getMethod("isStop"), serializer.getConstructor(EntityPlayerMPFake.class),
                     serializer.getConstructor(JsonObject.class), serializer.getMethod("toJson"),
@@ -141,11 +143,13 @@ public final class OrgFakePlayerCheckpoint {
     private record Bridge(Method coordinator, Method manager, Method action, Method stopped,
                           Constructor<?> fromPlayer, Constructor<?> fromJson, Method toJson, Method startAction) {
         private Object getAction(EntityPlayerMPFake player) throws ReflectiveOperationException {
-            return action.invoke(manager.invoke(coordinator.invoke(null, player)));
+            // ORG's of(player) would initialize the coordinator. Inspect the existing value instead.
+            Object existing = coordinator.invoke(player);
+            return existing == null ? null : action.invoke(manager.invoke(existing));
         }
 
         private boolean isStopped(Object current) throws ReflectiveOperationException {
-            return (Boolean) stopped.invoke(current);
+            return current == null || (Boolean) stopped.invoke(current);
         }
 
         private JsonObject serialize(Object serializer) throws ReflectiveOperationException {

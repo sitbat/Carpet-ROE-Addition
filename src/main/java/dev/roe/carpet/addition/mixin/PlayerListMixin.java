@@ -10,6 +10,7 @@ import java.net.SocketAddress;
 import java.util.List;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.PlayerList;
@@ -57,7 +58,7 @@ abstract class PlayerListMixin {
         }
         if (RealPlayerSessions.hasNameConflict(profile.name(), profile.id())) {
             cir.setReturnValue(Component.literal("That player name has an active inventory session."));
-        } else if (!RealPlayerSessions.handOff(profile.id())) {
+        } else if (!RealPlayerSessions.handOff(((PlayerList) (Object) this).getServer(), profile.id())) {
             cir.setReturnValue(Component.literal("Your inventory session could not be saved. Please contact a server administrator."));
         }
     }
@@ -72,7 +73,9 @@ abstract class PlayerListMixin {
 
     @Inject(method = "save", at = @At("HEAD"), cancellable = true)
     private void roe$saveManagedInventory(ServerPlayer player, CallbackInfo ci) {
-        if (CheckpointRestart.isRecovering(((PlayerList) (Object) this).getServer()) || RealPlayerSessions.saveManaged(player)) {
+        MinecraftServer server = ((PlayerList) (Object) this).getServer();
+        if (CheckpointRestart.isRecovering(server) || RealPlayerSessions.saveManaged(player)
+                || (player instanceof EntityPlayerMPFake && RealPlayerSessions.hasPendingRecovery(server, player.getUUID()))) {
             ci.cancel();
         }
     }

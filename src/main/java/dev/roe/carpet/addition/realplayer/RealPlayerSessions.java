@@ -11,7 +11,6 @@ import dev.roe.carpet.addition.mixin.RealPlayerLoginAccessor;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -39,7 +38,6 @@ import net.minecraft.server.players.PlayerList;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec2;
@@ -61,6 +59,10 @@ public final class RealPlayerSessions {
 
     public static boolean isManaged(ServerPlayer player) {
         return sessionOf(player) != null;
+    }
+
+    public static boolean hasPendingRecovery(MinecraftServer server, UUID owner) {
+        return RealPlayerRecovery.hasPending(server, owner);
     }
 
     public static boolean canAccess(ServerPlayer actor, ServerPlayer target) {
@@ -93,7 +95,10 @@ public final class RealPlayerSessions {
             return Component.literal("That player already has an active session.");
         }
 
-        Path dataFile = server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(profile.id() + ".dat");
+        if (RealPlayerRecovery.hasPending(server, profile.id())) {
+            return Component.literal("That player has pending inventory changes. Ask an administrator to resolve them first.");
+        }
+        Path dataFile = RealPlayerRecovery.playerFile(server, profile.id());
         if (!Files.isRegularFile(dataFile)) {
             return Component.literal("There is no saved player data for that verified profile.");
         }
@@ -101,7 +106,7 @@ public final class RealPlayerSessions {
         CompoundTag original;
         try {
             saved = NbtIo.readCompressed(dataFile, NbtAccounter.unlimitedHeap());
-            original = DataFixTypes.PLAYER.updateToCurrentVersion(server.getFixerUpper(), saved, NbtUtils.getDataVersion(saved));
+            original = upgradePlayerData(server, saved);
         } catch (IOException | RuntimeException exception) {
             LOGGER.error("Could not read managed player data {}", profile.id(), exception);
             return Component.literal("The saved player data could not be loaded.");
@@ -180,9 +185,9 @@ public final class RealPlayerSessions {
         return session != null && close(session);
     }
 
-    public static boolean handOff(UUID id) {
+    public static boolean handOff(MinecraftServer server, UUID id) {
         Session session = SESSIONS.get(id);
-        return session == null || close(session);
+        return session == null ? !RealPlayerRecovery.hasPending(server, id) : close(session);
     }
 
     public static ServerPlayer joiningReplacement(UUID id) {
@@ -224,11 +229,33 @@ public final class RealPlayerSessions {
     }
 
     public static void closeBeforeShutdown(MinecraftServer server) {
-        for (Session session : List.copyOf(SESSIONS.values())) {
-            if (session.player.level().getServer() == server) {
-                close(session);
+        for (Session session : sessionsOn(server)) {
+            closeViewers(session);
+            if (saveItems(session) == SaveResult.FAILED) {
+                LOGGER.error("Server shutdown could not save or protect the inventory session for {}. "
+                        + "Its remaining unsaved changes are still in memory.", session.player.getUUID());
+            } else {
+                remove(session);
             }
         }
+    }
+
+    public static void protectBeforeCheckpointStop(MinecraftServer server) throws IOException {
+        settleCarriedItemsBeforeSave();
+        List<String> failed = new ArrayList<>();
+        for (Session session : sessionsOn(server)) {
+            if (saveItems(session) == SaveResult.FAILED) {
+                failed.add(session.player.getGameProfile().name());
+            }
+        }
+        if (!failed.isEmpty()) {
+            throw new IOException("Could not save or protect the inventory sessions for " + String.join(", ", failed)
+                    + ". The sessions are still active. Check the server log and writable recovery path.");
+        }
+    }
+
+    private static List<Session> sessionsOn(MinecraftServer server) {
+        return SESSIONS.values().stream().filter(session -> session.player.level().getServer() == server).toList();
     }
 
     public static void discardClosedViewers() {
@@ -268,6 +295,11 @@ public final class RealPlayerSessions {
         if (!prepareRemoval(session)) {
             return false;
         }
+        return remove(session);
+    }
+
+    private static boolean remove(Session session) {
+        session.removing = true;
         session.player.connection.onDisconnect(new DisconnectionDetails(Component.literal("Inventory session ended")));
         return sessionOf(session.player) == null;
     }
@@ -276,6 +308,15 @@ public final class RealPlayerSessions {
         if (session.removing) {
             return true;
         }
+        closeViewers(session);
+        if (saveItems(session) != SaveResult.MERGED) {
+            return false;
+        }
+        session.removing = true;
+        return true;
+    }
+
+    private static void closeViewers(Session session) {
         for (ServerPlayer actor : new ArrayList<>(VIEWERS.keySet())) {
             Viewer viewer = VIEWERS.get(actor);
             if (viewer.session == session) {
@@ -285,41 +326,85 @@ public final class RealPlayerSessions {
                 }
             }
         }
-        if (!saveItems(session)) {
-            return false;
-        }
-        session.removing = true;
-        return true;
     }
 
-    private static boolean saveItems(Session session) {
+    private static SaveResult saveItems(Session session) {
+        UUID owner = session.player.getUUID();
+        MinecraftServer server = session.player.level().getServer();
         try {
             CompoundTag items = captureItems(session.player);
-            CompoundTag onDisk = NbtIo.readCompressed(session.dataFile, NbtAccounter.unlimitedHeap());
-            if (!session.diskSnapshot.equals(onDisk)) {
-                LOGGER.error("Player data changed outside the inventory session for {}", session.player.getUUID());
-                return false;
+            RealPlayerRecovery.Entry pending = RealPlayerRecovery.readPending(server, owner);
+            if (pending != null && !session.id.equals(pending.session())) {
+                throw new IOException("Pending inventory belongs to another session for " + owner);
             }
-            if (items.equals(session.lastSavedItems)) {
-                return true;
+            if (pending != null) {
+                RealPlayerRecovery.verifyUnresolved(server, owner, pending);
             }
-            CompoundTag updated = session.original.copy();
-            copyItems(items, updated);
-            NbtUtils.addCurrentDataVersion(updated);
-            Path temporary = Files.createTempFile(session.dataFile.getParent(), "player-inventory-", ".tmp");
+            boolean dirty = !items.equals(session.lastSavedItems);
             try {
-                NbtIo.writeCompressed(updated, temporary);
-                Files.move(temporary, session.dataFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } finally {
-                Files.deleteIfExists(temporary);
+                CompoundTag onDisk = NbtIo.readCompressed(session.dataFile, NbtAccounter.unlimitedHeap());
+                if (!session.diskSnapshot.equals(onDisk)) {
+                    throw new IOException("Player data changed outside the inventory session for " + owner);
+                }
+            } catch (IOException | RuntimeException conflict) {
+                return protect(session, pending, items, dirty, conflict);
             }
-            session.diskSnapshot = updated;
-            session.lastSavedItems = items;
-            return true;
+            if (pending != null || session.hadPending) {
+                pending = preserve(session, pending, items);
+            }
+            if (dirty) {
+                CompoundTag updated = session.original.copy();
+                copyItems(items, updated);
+                NbtUtils.addCurrentDataVersion(updated);
+                try {
+                    if (pending != null) {
+                        RealPlayerRecovery.beginApply(server, owner, pending);
+                    }
+                    RealPlayerRecovery.writePlayer(session.dataFile, owner, session.diskSnapshot, updated);
+                } catch (IOException | RuntimeException conflict) {
+                    return protect(session, pending, items, true, conflict);
+                }
+                session.diskSnapshot = updated;
+                session.lastSavedItems = items;
+                session.baseItems = itemTags(updated);
+            }
+            if (pending != null) {
+                try {
+                    RealPlayerRecovery.archive(server, owner, pending, "applied");
+                    session.hadPending = false;
+                } catch (IOException | RuntimeException problem) {
+                    LOGGER.error("Inventory saved for {} but its pending record could not be archived", owner, problem);
+                    return SaveResult.PROTECTED;
+                }
+            }
+            return SaveResult.MERGED;
         } catch (IOException | RuntimeException exception) {
-            LOGGER.error("Could not save managed player inventory {}", session.player.getUUID(), exception);
-            return false;
+            LOGGER.error("Could not save or protect managed player inventory {}", owner, exception);
+            return SaveResult.FAILED;
         }
+    }
+
+    private static SaveResult protect(Session session, RealPlayerRecovery.Entry pending, CompoundTag items,
+                                      boolean dirty, Exception conflict) throws IOException {
+        if (!dirty && pending == null && !session.hadPending) {
+            LOGGER.warn("{}; no unsaved inventory changes to protect", conflict.getMessage());
+            return SaveResult.UNCHANGED_CONFLICT;
+        }
+        try {
+            preserve(session, pending, items);
+            return SaveResult.PROTECTED;
+        } catch (IOException | RuntimeException problem) {
+            problem.addSuppressed(conflict);
+            throw problem;
+        }
+    }
+
+    private static RealPlayerRecovery.Entry preserve(Session session, RealPlayerRecovery.Entry pending,
+                                                     CompoundTag items) throws IOException {
+        RealPlayerRecovery.Entry saved = RealPlayerRecovery.preserve(session.player.level().getServer(),
+                session.player.getUUID(), session.id, pending, session.baseItems, items);
+        session.hadPending = true;
+        return saved;
     }
 
     private static CompoundTag captureItems(ServerPlayer player) {
@@ -329,12 +414,20 @@ public final class RealPlayerSessions {
         if (!problems.isEmpty()) {
             throw new IllegalStateException(problems.getReport());
         }
+        return itemTags(output.buildResult());
+    }
+
+    static CompoundTag itemTags(CompoundTag source) {
         CompoundTag items = new CompoundTag();
-        copyItems(output.buildResult(), items);
+        copyItems(source, items);
         return items;
     }
 
-    private static void copyItems(CompoundTag from, CompoundTag to) {
+    static CompoundTag upgradePlayerData(MinecraftServer server, CompoundTag saved) {
+        return DataFixTypes.PLAYER.updateToCurrentVersion(server.getFixerUpper(), saved, NbtUtils.getDataVersion(saved));
+    }
+
+    static void copyItems(CompoundTag from, CompoundTag to) {
         for (String key : ITEM_TAGS) {
             Tag value = from.get(key);
             if (value == null) {
@@ -346,11 +439,14 @@ public final class RealPlayerSessions {
     }
 
     private static final class Session {
+        private final UUID id = UUID.randomUUID();
         private final EntityPlayerMPFake player;
         private final Path dataFile;
         private final CompoundTag original;
         private CompoundTag diskSnapshot;
         private CompoundTag lastSavedItems;
+        private CompoundTag baseItems;
+        private boolean hadPending;
         private boolean removing;
 
         private Session(EntityPlayerMPFake player, Path dataFile, CompoundTag original, CompoundTag diskSnapshot,
@@ -360,7 +456,15 @@ public final class RealPlayerSessions {
             this.original = original;
             this.diskSnapshot = diskSnapshot;
             this.lastSavedItems = lastSavedItems;
+            this.baseItems = itemTags(original);
         }
+    }
+
+    private enum SaveResult {
+        MERGED,
+        PROTECTED,
+        UNCHANGED_CONFLICT,
+        FAILED
     }
 
     private record Viewer(Session session, AbstractContainerMenu menu) {}
