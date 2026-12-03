@@ -4,7 +4,7 @@
 
 ## 查看和设置规则
 
-七条规则均默认关闭。用 `/carpet list ROE` 查看规则。直接修改规则只影响本次运行，`setDefault` 写入当前世界的 `carpet.conf`，`removeDefault` 移除持久设置并恢复规则默认值。下面以方块实体优化为例。
+规则均默认关闭。用 `/carpet list ROE` 查看规则。直接修改规则只影响本次运行，`setDefault` 写入当前世界的 `carpet.conf`，`removeDefault` 移除持久设置并恢复规则默认值。下面以方块实体优化为例。
 
 ```text
 /carpet fastBlockEntityTickerRemoval
@@ -99,6 +99,18 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 `check` 只读汇总当前停服阻塞和计划刻容量下限。游戏内按顺序提示停服排队、写入结果，并在失败时给出可操作的原因。实际停服会保存并读回检查点，核对检查点与世界的同次保存批次。有在线普通假人时，还需先用 `/carpet setDefault fakePlayerResident true` 持久开启 GCA 驻留。从同一存档启动后，模拟保持暂停，区块和常驻假人就绪后自动继续。恢复期间用控制台的 `checkpointRestart status` 查看等待项。 [检查点操作手册和故障处理](checkpoint-restart.md)
 
 配合 Prime Backup 可以从已验证的在线备份点选择检查点回档。设置方法和可续跑条件在独立手册中说明。 [Prime Backup 备份与回档手册](prime-backup-checkpoint.md)
+
+## Prime Backup 检查点备份
+
+`checkpointBackup` 默认关闭，可热切换。配套 Prime Backup 的 `roe_groups.online_checkpoint`、Carpet 的 `checkpointRestart` 和此规则都开启后，PB 才尝试在备份中附加机器运行状态。
+
+```text
+/carpet checkpointBackup true
+/carpet checkpointBackup false
+/carpet setDefault checkpointBackup true
+```
+
+关闭后，新任务创建普通备份。已有检查点的回档仍沿用原有条件。 [Prime Backup 备份与回档手册](prime-backup-checkpoint.md)
 
 ## 让普通停服使用检查点
 

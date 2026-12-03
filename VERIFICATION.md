@@ -27,6 +27,12 @@
 
 ## Prime Backup 在线备份与回档
 
+### Carpet ROE 0.1.14 的检查点备份开关
+
+Windows 隔离服使用固定版 C2ME、MCDReforged 2.16.2 和 Prime Backup `1.14.0+roe.3.nonblocking.5`。实际覆盖 `checkpointBackup` 默认关闭、开启再关闭和重新开启，以及 `checkpointRestart` 和 PB 配置分别关闭。已存在的检查点在创建规则关闭时仍带列表标记，并成功执行检查点回档。
+
+在关闭 GCA 假人驻留时加入测试假人，真实检查点请求被拒绝，独立普通暂存仍通过校验，本次只产生一个普通点。使用 PB 的 8 秒定时配置连续生成 18 个定时点，验证每组一全五增和 24 个正式点的到期轮转。归档仍在释放所有权时的短暂忙碌、取消和失败后的回退边界另由 PB 自动测试覆盖。
+
 ### 固定版 C2ME 与 Carpet ROE 0.1.13
 
 隔离环境为 Minecraft Java 26.3、Java 25、C2ME `0.4.2-alpha.0.116`、MCDReforged 2.16.2 和 Windows NTFS。发行 JAR SHA-256 为 `caeedad7f34ddbe10500429f6552449d9a46948081eeb3ef6d817a30e182beb1`，Prime Backup `1.14.0+roe.3.nonblocking.4` 的 SHA-256 为 `07190cc3590162a401dab4ec4c80039288f9a43279d88435de080ef5ec169cbf`。

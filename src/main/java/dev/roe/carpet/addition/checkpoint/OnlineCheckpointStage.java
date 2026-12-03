@@ -70,11 +70,23 @@ final class OnlineCheckpointStage {
                 .requires(console.and(Commands.hasPermission(Commands.LEVEL_OWNERS)))
                 .then(stageCommand("capture", Mode.CHECKPOINT))
                 .then(stageCommand("ordinary", Mode.NORMAL))
+                .then(Commands.literal("capabilities")
+                        .then(Commands.argument("requestId", StringArgumentType.word())
+                                .executes(context -> reportCapabilities(context.getSource(),
+                                        StringArgumentType.getString(context, "requestId")))))
                 .then(Commands.literal("discard")
                         .then(Commands.argument("requestId", StringArgumentType.word())
                                 .executes(context -> discard(context.getSource(),
                                         StringArgumentType.getString(context, "requestId"))))));
         NativeBackupTransport.register(dispatcher, console, CheckpointRestart::nativeBackup);
+    }
+
+    private static int reportCapabilities(CommandSourceStack source, String id) {
+        if (!validToken(source, id)) {
+            return 0;
+        }
+        LOGGER.info("CARPET_ROE_BACKUP_CAPABILITIES {} checkpoint={}", id, CheckpointRestart.checkpointBackupEnabled());
+        return 1;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> stageCommand(String command, Mode mode) {

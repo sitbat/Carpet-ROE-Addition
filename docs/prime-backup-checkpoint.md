@@ -9,9 +9,11 @@
 
 ## 在隔离服安装
 
+使用与当前 Carpet ROE 配套的 PB 安装包。维护者可从 0.1.13 的 PB 源码包应用配套增量补丁。 [底稿与打包说明](../mcdr/prime-backup-nonblocking-5.md)
+
 1. 关闭隔离服的 Minecraft 和 MCDReforged。将 Carpet ROE JAR 放进 Minecraft 的 `mods/`，同一 `mod id` 只保留一个版本。把随包提供的 Prime Backup `.pyz` 放进 MCDReforged 的 `plugins/`，同一 `prime_backup` 插件 ID 只保留一个版本。使用 MCDReforged 自己的 Python 环境安装源码包中的 `requirements.txt`。
 2. 在 PB 的 `config/prime_backup/config.json` 中合并下方字段。保持原有时间策略，示例使用两小时间隔。新组会建在 `storage_root/roe_groups/`。隔离服使用独立的 `storage_root` 和 Minecraft 工作目录。
-3. 要在运行中做托管备份，在 Minecraft JVM 的 `-jar` 前加 `-Dcarpet.roe.onlineCheckpoint=true`。要从备份点续跑，再执行 `/carpet setDefault checkpointRestart true`。即便 PB 的 `online_checkpoint` 关闭，在线普通托管备份也用同一个安全暂存入口。加载额外模组时，只有经过同版本写盘审查、确认不会在此保存边界之外改动世界目录的模组，才按安装环境添加到 `-Dcarpet.roe.onlineCheckpoint.auditedMods=<顶层模组ID,顶层模组ID>`。
+3. 要在运行中做托管备份，在 Minecraft JVM 的 `-jar` 前加 `-Dcarpet.roe.onlineCheckpoint=true`。要创建可续跑的备份，在 PB 开启 `roe_groups.online_checkpoint`，再执行 `/carpet setDefault checkpointRestart true` 和 `/carpet setDefault checkpointBackup true`。 `checkpointBackup` 默认关闭，也可以用 `/carpet checkpointBackup true` 临时开启。即便 PB 的 `online_checkpoint` 关闭，在线普通托管备份也用同一个安全暂存入口。加载额外模组时，只有经过同版本写盘审查、确认不会在此保存边界之外改动世界目录的模组，才按安装环境添加到 `-Dcarpet.roe.onlineCheckpoint.auditedMods=<顶层模组ID,顶层模组ID>`。
 4. 在隔离服等第一轮计划备份完成，在 `!!pb list` 找到该点的数字，再用 `!!pb show 128` 核对状态。下文的 `128` 都请换成列表中实际显示的编号。分别验证可续跑和仅存档的结果，再选同一可续跑点做两种回档。把保存与复制时间、文件规模、模组版本和联动结果记入验收记录。安装兼容的 GCA 并持久化 `/carpet setDefault fakePlayerResident true`，才可捕获在线假人的检查点。
 
 ```json
@@ -45,9 +47,9 @@
 
 ## 定时备份和回档
 
-- `!!pb list` 用数字显示定时托管点、手动托管点和历史备份。列表中的详情和回档按钮使用同一编号。`!!pb show 128` 查看该点状态和位置。托管点的详情也给出组内原生 PB ID，离线提取时会用到它。
+- `!!pb list` 用数字显示定时托管点、手动托管点和历史备份。列表中的详情和回档按钮使用同一编号。`◆` 表示该点带有检查点，可选择检查点回档。`!!pb show 128` 查看该点状态和位置。托管点的详情也给出组内原生 PB ID，离线提取时会用到它。
 - `!!pb back 128` 查看该托管点可用的回档方式。`!!pb back 128 normal` 按普通方式加载世界。`!!pb back 128 checkpoint` 请求恢复该点捕获的机器执行状态。两种回档沿用 `!!pb confirm`、倒计时和 `!!pb abort`。
-- 旧版在线流程遇到检查点捕获失败时，会尝试生成独立的普通暂存视图。固定版 C2ME 在线流程在捕获失败时直接结束本次任务。原可恢复点和定时编号继续有效。检查点回档在恢复文件之前验证所选点，选中点无效时保留当前世界。
+- 一个可续跑备份包含同一游戏刻的世界和检查点。关闭任一开关后，PB 直接获取普通安全快照。检查点采集失败时，PB 另取一次普通安全快照，成功后按原定时或手动任务入库，占一个编号和一个保留名额。普通采集也失败时，本次不产生新点。已有检查点仍可按原有条件回档。
 - `!!pb make 备注` 创建手动托管点。手动和定时的新正式点合计最多 24 个。每次创建完成并通过校验后，才让最早可以清理的点到期。手动点不占定时组六个成功位置，当前组的底层基准即使从列表到期也会保留到不再需要。
 - Minecraft 完全停止后仍可用 `!!pb make` 创建普通托管点。PB 先核对 MCDReforged 的停止状态和 `level-name`，阻止 Minecraft 在暂存期间启动，并持有独占 `session.lock`。文件比对成功后才释放启动限制和开始后台存储。正在停服、目录归属不明或文件锁被占时会拒绝。
 - `!!pb tag 128 protected set true` 添加人工保护，`!!pb tag 128 protected clear` 解除。受保护点计入 24 个名额。24 个点均受保护时，备份会报告满额并在捕获前结束。`!!pb retention preview` 可只读查看占用、实际下一个到期候选的编号以及旧库和临时保护的处理范围。
@@ -58,9 +60,9 @@
 
 ## 固定版 C2ME 在线备份
 
-隔离验收使用 Minecraft 26.3、固定 C2ME `0.4.2-alpha.0.116` 和配套 Prime Backup `1.14.0+roe.3.nonblocking.4`。使用 ScalableLux 时也会核对已验证的发行文件。保持安装的模组版本和保存设置与隔离验收一致。
+隔离验收使用 Minecraft 26.3、固定 C2ME `0.4.2-alpha.0.116` 和配套 Prime Backup `1.14.0+roe.3.nonblocking.5`。使用 ScalableLux 时也会核对已验证的发行文件。保持安装的模组版本和保存设置与隔离验收一致。
 
-在 Minecraft 的 JVM 参数中添加 `-Dcarpet.roe.onlineCheckpoint.fixedC2me=true`，然后在 PB 的 `roe_groups` 配置中将 `nonblocking_online_capture` 设为 `true`。要续跑机器，保留 `online_checkpoint: true` 并启用 Carpet 的 `checkpointRestart`。PB 继续使用单一世界目录目标和原有数字编号。未知模组的保存路径必须完成审查，旧版 `auditedMods` 选项无法为固定版 C2ME 补上缺失的保存证据。
+在 Minecraft 的 JVM 参数中添加 `-Dcarpet.roe.onlineCheckpoint.fixedC2me=true`，然后在 PB 的 `roe_groups` 配置中将 `nonblocking_online_capture` 设为 `true`。要创建可续跑备份，保留 `online_checkpoint: true` 并启用 Carpet 的 `checkpointRestart` 和 `checkpointBackup`。PB 继续使用单一世界目录目标和原有数字编号。未知模组的保存路径必须完成审查，旧版 `auditedMods` 选项无法为固定版 C2ME 补上缺失的保存证据。
 
 主线程在一个完整游戏刻的边界采集运行状态，随后恢复游戏刻。后台把这次采集与密封底稿拼成独立世界，再由 PB 压缩和入库。采集仍会有一次短顿，时长随活跃区块、实体和机器负载变化。隔离回档时，服务器会等待目标区块、加载票和支持的假人恢复就绪，再继续下一个游戏刻。
 

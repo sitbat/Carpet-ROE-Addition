@@ -327,10 +327,14 @@ public final class CheckpointRestart {
         }
     }
 
+    static boolean checkpointBackupEnabled() {
+        return CarpetRoeSettings.checkpointBackup && CarpetRoeSettings.checkpointRestart;
+    }
+
     static boolean requestOnlineBackup(MinecraftServer server, OnlineCheckpointStage.Request request) {
         CheckpointRestart job = current;
         if (job == null || job.server != server || !server.isRunning()
-                || (request.mode() == OnlineCheckpointStage.Mode.CHECKPOINT && !CarpetRoeSettings.checkpointRestart)
+                || (request.mode() == OnlineCheckpointStage.Mode.CHECKPOINT && !checkpointBackupEnabled())
                 || job.paused || job.requestedStop != null || job.requestedBackup != null) {
             return false;
         }
@@ -848,6 +852,9 @@ public final class CheckpointRestart {
             UUID batch = null;
             CompoundTag snapshot = null;
             if (request.mode() == OnlineCheckpointStage.Mode.CHECKPOINT) {
+                if (!checkpointBackupEnabled()) {
+                    throw new IOException("Enable checkpointBackup and checkpointRestart to create a checkpoint backup.");
+                }
                 FakePlayerCheckpoint.checkCanCapture(server);
                 batch = UUID.randomUUID();
                 snapshot = captureSnapshot(batch, request.deadline());

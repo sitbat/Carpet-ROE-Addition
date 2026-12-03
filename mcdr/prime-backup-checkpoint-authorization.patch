@@ -1,0 +1,643 @@
+diff --git a/mcdreforged.plugin.json b/mcdreforged.plugin.json
+--- a/mcdreforged.plugin.json
++++ b/mcdreforged.plugin.json
+@@ -1,6 +1,6 @@
+ {
+     "id": "prime_backup",
+-    "version": "1.14.0+roe.3.nonblocking.4",
++    "version": "1.14.0+roe.3.nonblocking.5",
+     "name": "Prime Backup",
+     "description": {
+         "en_us": "A powerful backup plugin for MCDR, an advanced backup solution for your Minecraft world",
+diff --git a/prime_backup/mcdr/roe_server_bridge.py b/prime_backup/mcdr/roe_server_bridge.py
+--- a/prime_backup/mcdr/roe_server_bridge.py
++++ b/prime_backup/mcdr/roe_server_bridge.py
+@@ -27,14 +27,24 @@
+ _SUPPORTED_MCDR = {'2.15.7', '2.16.2'}
+ _CAPTURE = 'CARPET_ROE_BACKUP_CAPTURE_V1'
+ _SEALED_CAPTURE = 'CARPET_ROE_BACKUP_CAPTURE_V2'
++_CAPABILITIES = 'CARPET_ROE_BACKUP_CAPABILITIES'
+ _STOP = 'CARPET_ROE_CHECKPOINT_MCDR_V1'
++_SEALED_CAPTURE_BUSY = 'Native backup is closing, unavailable, or already in flight'
+ _RECEIPT = re.compile(
+ 	r'\[\d\d:\d\d:\d\d\] \[Server thread/INFO\]: '
+ 	r'(CARPET_ROE_BACKUP_CAPTURE_V[12]|CARPET_ROE_CHECKPOINT_MCDR_V1) (\{.{1,4096}\})'
+ )
++_CAPABILITIES_RECEIPT = re.compile(
++	r'\[\d\d:\d\d:\d\d\] \[Server thread/INFO\]: '
++	rf'{_CAPABILITIES} ([0-9a-f]{{32}}) checkpoint=(true|false)'
++)
+ 
+ 
+ class CaptureUnavailable(RuntimeError):
++	pass
++
++
++class CaptureBusy(CaptureUnavailable):
+ 	pass
+ 
+ 
+@@ -111,14 +121,19 @@
+ 			return
+ 		match = _RECEIPT.fullmatch(info.raw_content)
+ 		if match is None:
+-			return
+-		protocol, payload = match.groups()
+-		try:
+-			receipt = json.loads(payload, object_pairs_hook=unique_sealed_object if protocol == _SEALED_CAPTURE else None)
+-		except (ValueError, RecursionError):
+-			return
+-		if not isinstance(receipt, dict) or not all(isinstance(receipt.get(key), str) for key in ('id', 'status', 'reason')):
+-			return
++			capabilities = _CAPABILITIES_RECEIPT.fullmatch(info.raw_content)
++			if capabilities is None:
++				return
++			protocol = _CAPABILITIES
++			receipt = {'id': capabilities[1], 'status': capabilities[2]}
++		else:
++			protocol, payload = match.groups()
++			try:
++				receipt = json.loads(payload, object_pairs_hook=unique_sealed_object if protocol == _SEALED_CAPTURE else None)
++			except (ValueError, RecursionError):
++				return
++			if not isinstance(receipt, dict) or not all(isinstance(receipt.get(key), str) for key in ('id', 'status', 'reason')):
++				return
+ 		with self.condition:
+ 			request = self.requests.get(receipt['id'])
+ 			if (
+@@ -188,6 +203,27 @@
+ 
+ 	def is_fully_stopped(self) -> bool:
+ 		return self.core.server_in_state(ServerState.STOPPED) and self.server.get_server_pid() is None
++
++	def checkpoint_capture_allowed(self, config: Config, cancel: threading.Event) -> bool:
++		if cancel.is_set() or not self._handler_supported() or not self.core.server_in_state(ServerState.RUNNING):
++			return False
++		pid = self.server.get_server_pid()
++		if pid is None:
++			return False
++		token = uuid.uuid4().hex
++		deadline = time.monotonic() + min(5, config.roe_groups.capture_reply_timeout_sec)
++		with self._request(token, pid, _CAPABILITIES, ('true', 'false'), deadline, cancel) as request:
++			if cancel.is_set():
++				return False
++			try:
++				self.server.execute(f'carpetroecheckpoint capabilities {token}')
++			except OSError:
++				return False
++			receipt = self._wait(request)
++		return (
++			receipt is not None and receipt['status'] == 'true' and not cancel.is_set()
++			and self.server.get_server_pid() == pid and self.core.server_in_state(ServerState.RUNNING)
++		)
+ 
+ 	@contextlib.contextmanager
+ 	def capture(
+@@ -235,6 +271,8 @@
+ 			if cancel.is_set() or self.server.get_server_pid() != pid:
+ 				raise CaptureUnavailable(f'The {mode} staging request was canceled or its Minecraft process changed')
+ 			if receipt['status'] != 'ready':
++				if sealed and receipt['reason'] == _SEALED_CAPTURE_BUSY:
++					raise CaptureBusy(_SEALED_CAPTURE_BUSY)
+ 				raise CaptureUnavailable(' '.join(receipt['reason'].splitlines())[:500])
+ 			if not self._safe_stage(stage):
+ 				raise CaptureUnavailable('Minecraft did not publish a safe staging directory')
+diff --git a/prime_backup/mcdr/task/backup/create_backup_task.py b/prime_backup/mcdr/task/backup/create_backup_task.py
+--- a/prime_backup/mcdr/task/backup/create_backup_task.py
++++ b/prime_backup/mcdr/task/backup/create_backup_task.py
+@@ -1,5 +1,6 @@
+ import contextlib
+ import threading
++import time
+ from typing import Optional
+ 
+ from mcdreforged.api.all import CommandSource, RColor
+@@ -8,7 +9,7 @@
+ from prime_backup.action.create_backup_action import CreateBackupAction
+ from prime_backup.grouped.model import GroupStoreError, ManagedCheckpointError, ManagedPoint
+ from prime_backup.grouped.store import GroupStore
+-from prime_backup.mcdr.roe_server_bridge import CaptureUnavailable, RestoreStopRejected, get_bridge
++from prime_backup.mcdr.roe_server_bridge import CaptureBusy, CaptureUnavailable, RestoreStopRejected, get_bridge
+ from prime_backup.mcdr.task import TaskEvent
+ from prime_backup.mcdr.task.basic_task import HeavyTask
+ from prime_backup.mcdr.text_components import TextComponents
+@@ -111,65 +112,68 @@
+ 		store = GroupStore(self.config)
+ 		scheduled = self.backup_tags is not None and self.backup_tags.is_scheduled_backup()
+ 		create = store.create_scheduled if scheduled else store.create_manual
+-		with store.locked():
++		capture_errors = (CaptureUnavailable, ManagedCheckpointError, RestoreStopRejected)
++		normal_stage = 'Sealed backup' if self.config.roe_groups.nonblocking_online_capture else 'Stable normal backup'
++		with store.locked(), contextlib.ExitStack() as stages:
+ 			store.ensure_creation_allowed()
+-			if self.config.roe_groups.nonblocking_online_capture:
+-				return self.__create_sealed(create)
+-			reason = 'online checkpoint capture is disabled'
+-			if self.config.roe_groups.online_checkpoint:
+-				try:
+-					with self.__managed_stage(checkpoint=True) as (stage, manifest):
+-						if self.aborted_event.is_set():
+-							self.broadcast(self.get_aborted_text())
+-							return None
+-						return self.__managed_created(create(self.operator, self.comment, source=stage, checkpoint=manifest))
+-				except (CaptureUnavailable, ManagedCheckpointError, RestoreStopRejected) as error:
+-					reason = ' '.join(str(error).splitlines())[:500]
+ 			if self.aborted_event.is_set():
+ 				self.broadcast(self.get_aborted_text())
+ 				return None
+-			self.broadcast(f'[ROE] Online checkpoint unavailable, attempting a stable normal backup: {reason}')
++			self.__waiting_world_save = True
+ 			try:
+-				with self.__managed_stage(checkpoint=False) as (stage, manifest):
+-					if self.aborted_event.is_set():
+-						self.broadcast(self.get_aborted_text())
+-						return None
+-					point = create(self.operator, self.comment, source=stage, normal_manifest=manifest, reason=reason)
+-					return self.__managed_created(point)
+-			except (CaptureUnavailable, ManagedCheckpointError, RestoreStopRejected) as error:
++				bridge = get_bridge()
++				offline_only = bridge.is_fully_stopped()
++				checkpoint = self.config.roe_groups.online_checkpoint and not offline_only
++				checkpoint_failed = False
++				reason = 'Minecraft is stopped' if offline_only else 'online checkpoint capture is disabled in PB'
++				if checkpoint:
++					checkpoint = bridge.checkpoint_capture_allowed(self.config, self.aborted_event)
++					reason = 'Minecraft did not confirm that checkpoint backups are enabled'
++				if checkpoint:
++					try:
++						stage, manifest = stages.enter_context(bridge.capture(self.config, self.aborted_event, checkpoint=True))
++					except capture_errors as error:
++						checkpoint = False
++						checkpoint_failed = True
++						reason = ' '.join(str(error).splitlines())[:500]
+ 				if self.aborted_event.is_set():
+ 					self.broadcast(self.get_aborted_text())
+ 					return None
+-				raise GroupStoreError(f'Stable normal backup unavailable. No managed backup was created. {error}') from error
+-
+-	def __create_sealed(self, create) -> Optional[int]:
+-		try:
+-			offline_only = get_bridge().is_fully_stopped()
+-			checkpoint = self.config.roe_groups.online_checkpoint and not offline_only
+-			with self.__managed_stage(checkpoint=checkpoint, offline_only=offline_only) as (stage, manifest):
++				if not checkpoint:
++					self.broadcast(f'[ROE] Online checkpoint unavailable, attempting a stable normal backup: {reason}')
++					stage, manifest = self.__capture_normal(bridge, stages, offline_only, retry_busy=checkpoint_failed)
++			except capture_errors as error:
+ 				if self.aborted_event.is_set():
+ 					self.broadcast(self.get_aborted_text())
+ 					return None
+-				if checkpoint:
+-					point = create(self.operator, self.comment, source=stage, checkpoint=manifest)
+-				else:
+-					point = create(self.operator, self.comment, source=stage, normal_manifest=manifest)
+-				return self.__managed_created(point)
+-		except (CaptureUnavailable, ManagedCheckpointError, RestoreStopRejected) as error:
++				raise GroupStoreError(f'{normal_stage} unavailable. No managed backup was created. {error}') from error
++			finally:
++				self.__waiting_world_save = False
+ 			if self.aborted_event.is_set():
+ 				self.broadcast(self.get_aborted_text())
+ 				return None
+-			raise GroupStoreError(f'Sealed backup unavailable. No managed backup was created. {error}') from error
++			if checkpoint:
++				point = create(self.operator, self.comment, source=stage, checkpoint=manifest)
++			else:
++				point = create(self.operator, self.comment, source=stage, normal_manifest=manifest, reason=reason)
++			return self.__managed_created(point)
+ 
+-	@contextlib.contextmanager
+-	def __managed_stage(self, *, checkpoint: bool, offline_only: bool = False):
+-		self.__waiting_world_save = True
+-		try:
+-			with get_bridge().capture(self.config, self.aborted_event, checkpoint=checkpoint, offline_only=offline_only) as stage:
+-				self.__waiting_world_save = False
+-				yield stage
+-		finally:
+-			self.__waiting_world_save = False
++	def __capture_normal(self, bridge, stages: contextlib.ExitStack, offline_only: bool, *, retry_busy: bool):
++		deadline = time.monotonic() + min(5, self.config.roe_groups.capture_reply_timeout_sec)
++		while True:
++			try:
++				return stages.enter_context(bridge.capture(
++					self.config, self.aborted_event, checkpoint=False, offline_only=offline_only,
++				))
++			except CaptureBusy:
++				# A timed-out checkpoint can still be releasing its native capture lease.
++				# The busy rejection occurs before the normal request owns a cut.
++				remaining = deadline - time.monotonic()
++				if (
++						not retry_busy or remaining <= 0
++						or self.aborted_event.wait(min(0.1, remaining)) or time.monotonic() >= deadline
++				):
++					raise
+ 
+ 	def __managed_created(self, point: ManagedPoint) -> int:
+ 		assert point.public_id is not None
+diff --git a/prime_backup/mcdr/task/backup/list_backup_task.py b/prime_backup/mcdr/task/backup/list_backup_task.py
+--- a/prime_backup/mcdr/task/backup/list_backup_task.py
++++ b/prime_backup/mcdr/task/backup/list_backup_task.py
+@@ -15,7 +15,7 @@
+ from prime_backup.types.backup_filter import BackupFilter, BackupSortOrder
+ from prime_backup.types.backup_info import BackupInfo
+ from prime_backup.utils import conversion_utils
+-from prime_backup.utils.mcdr_utils import mkcmd
++from prime_backup.utils.mcdr_utils import mkcmd, tr
+ 
+ 
+ class ListBackupTask(LightTask[None]):
+@@ -94,7 +94,8 @@
+ 		managed_restore_button = not self.source.is_console and self.source.has_permission(self.config.command.permission.get('back'))
+ 		for backup in backups:
+ 			if isinstance(backup, ManagedPoint):
+-				self.reply(brief(backup, restore_button=managed_restore_button))
++				marker = RTextList(RText('◆', RColor.gold).h(tr('roe_groups.checkpoint')), ' ') if backup.checkpoint is not None else ''
++				self.reply(RTextList(marker, brief(backup, restore_button=managed_restore_button)))
+ 			else:
+ 				self.reply(TextComponents.backup_full(backup, operation_buttons=not self.source.is_console, show_flags=self.show_flags))
+ 
+diff --git a/tests/test_roe_command_safety.py b/tests/test_roe_command_safety.py
+--- a/tests/test_roe_command_safety.py
++++ b/tests/test_roe_command_safety.py
+@@ -1,4 +1,5 @@
+ from concurrent.futures import Future
++from dataclasses import replace
+ from types import SimpleNamespace
+ 
+ import pytest
+@@ -8,9 +9,10 @@
+ from prime_backup.grouped.model import GroupStoreError, ManagedId, ManagedPoint
+ from prime_backup.mcdr import mcdr_globals
+ from prime_backup.mcdr.command import commands, nodes
+-from prime_backup.mcdr.task.backup import managed_backup_tasks, transform_backup_id_task
++from prime_backup.mcdr.task.backup import list_backup_task, managed_backup_tasks, transform_backup_id_task
+ from prime_backup.mcdr.task.backup import get_backup_ids_task
+ from prime_backup.mcdr.task.backup.managed_backup_tasks import RestoreMode, UnifiedBackupTagTask
++from prime_backup.types.backup_filter import BackupFilter
+ from prime_backup.types.operator import Operator
+ from prime_backup.types.timestamp import Timestamp
+ from prime_backup.utils import mcdr_utils
+@@ -200,6 +202,40 @@
+ 	assert '!!pb back 42' in managed_backup_tasks.brief(point, restore_button=True).to_json_str()
+ 
+ 
++def test_list_marks_only_points_with_a_stored_checkpoint(grouped_manager, monkeypatch):
++	manager, _ = grouped_manager
++	manager.config.roe_groups.online_checkpoint = False
++	checkpoint = ManagedPoint(
++		id=ManagedId(1, 1), public_id=42, native_id=1, timestamp_ns=5,
++		creator=Operator.console(), comment='checkpoint point', targets=('world',), fileset_id_base=1,
++		fileset_id_delta=0, file_count=1, raw_size=1, stored_size=1, checkpoint={'batch': 'fixture'},
++		normal_manifest=None, reason=None, protected=False, hidden=False, attempt='attempt',
++	)
++	normal = replace(checkpoint, public_id=43, timestamp_ns=6, checkpoint=None, comment='normal point')
++	native = SimpleNamespace(id=44, timestamp=Timestamp(7))
++	monkeypatch.setattr(list_backup_task, 'GroupStore', lambda config: SimpleNamespace(list=lambda: [checkpoint, normal]))
++	monkeypatch.setattr(list_backup_task, 'tr', lambda key: RText(key))
++	monkeypatch.setattr(list_backup_task, 'CountBackupAction', lambda *args: SimpleNamespace(run=lambda: 1))
++	monkeypatch.setattr(list_backup_task, 'ListBackupAction', lambda **kwargs: SimpleNamespace(run=lambda: [native]))
++	monkeypatch.setattr(list_backup_task.TextComponents, 'backup_full', lambda *args, **kwargs: RText('native point'))
++	task = list_backup_task.ListBackupTask.__new__(list_backup_task.ListBackupTask)
++	task.config = manager.config
++	task.source = SimpleNamespace(is_console=True)
++	task.backup_filter = BackupFilter()
++	task.per_page, task.page, task.show_flags = 10, 1, False
++	task.tr = lambda key, *args, **kwargs: RText(key)
++	task.reply_tr = lambda *args: None
++	rows = []
++	task.reply = rows.append
++	task.run()
++	lines = {label: next(row for row in rows if label in row.to_plain_text())
++			 for label in ('checkpoint point', 'normal point', 'native point')}
++	assert '◆' in lines['checkpoint point'].to_plain_text()
++	assert 'roe_groups.checkpoint' in lines['checkpoint point'].to_json_str()
++	assert '◆' not in lines['normal point'].to_plain_text()
++	assert '◆' not in lines['native point'].to_plain_text()
++
++
+ def test_mcdr_completion_uses_separate_unified_and_native_numeric_lists(grouped_manager, monkeypatch):
+ 	manager, _ = grouped_manager
+ 	monkeypatch.setattr(Config, 'get', lambda: manager.config)
+diff --git a/tests/test_roe_create_task.py b/tests/test_roe_create_task.py
+--- a/tests/test_roe_create_task.py
++++ b/tests/test_roe_create_task.py
+@@ -5,70 +5,182 @@
+ import pytest
+ 
+ from prime_backup.config.config import Config
+-from prime_backup.grouped.model import GroupStoreError
+-from prime_backup.mcdr.roe_server_bridge import CaptureUnavailable
++from prime_backup.grouped.model import GroupStoreError, ManagedCheckpointError
++from prime_backup.mcdr.roe_server_bridge import CaptureBusy, CaptureUnavailable
+ from prime_backup.mcdr.task.backup import create_backup_task
+ from prime_backup.types.backup_tags import BackupTagName, BackupTags
+ from prime_backup.types.operator import Operator
+ 
+ 
+-@pytest.mark.parametrize('scheduled,stage_available', [(True, True), (False, True), (False, False)])
+-def test_only_a_stable_stage_can_publish_a_managed_point(tmp_path, monkeypatch, scheduled, stage_available):
+-	events = []
+-	stage = tmp_path / 'stable'
+-	manifest = {'files': {'world/level.dat': 'a' * 64}}
++@pytest.fixture
++def managed_task(tmp_path, monkeypatch):
++	def create(
++			*, sealed, scheduled=False, offline=False, allowed=True, checkpoint_failure=None,
++			normal_failure=None, normal_busy_attempts=0, cancel_on_busy=False,
++			cancel_at_checkpoint=False, commit_failure=None,
++	):
++		events = []
++		checkpoint_stage = tmp_path / 'checkpoint'
++		normal_stage = tmp_path / 'normal'
++		manifest = {'files': {'world/level.dat': 'a' * 64}}
+ 
+-	class Store:
++		def commit(kind, source, kwargs):
++			events.append((kind, kwargs))
++			assert source == (checkpoint_stage if 'checkpoint' in kwargs else normal_stage)
++			if commit_failure is not None:
++				raise commit_failure
++			return SimpleNamespace(public_id=20, kind=kind, checkpoint=kwargs.get('checkpoint'))
++
+ 		@contextlib.contextmanager
+-		def locked(self):
++		def locked():
+ 			events.append('locked')
+ 			yield
++			events.append('unlocked')
+ 
+-		def ensure_creation_allowed(self):
+-			events.append('capacity')
++		def capability(config, cancel):
++			events.append('probe')
++			return allowed
+ 
+-		def create_scheduled(self, operator, comment, *, source, normal_manifest, reason):
+-			events.append('scheduled')
+-			assert source == stage
+-			assert normal_manifest is manifest
+-			assert reason == 'Unsupported checkpoint actor'
+-			return SimpleNamespace(public_id=20, kind='base', checkpoint=None)
++		@contextlib.contextmanager
++		def capture(config, cancel, *, checkpoint, offline_only=False):
++			nonlocal normal_busy_attempts
++			events.append(('checkpoint' if checkpoint else 'normal', offline_only))
++			if checkpoint and cancel_at_checkpoint:
++				cancel.set()
++			if not checkpoint and normal_busy_attempts:
++				normal_busy_attempts -= 1
++				if cancel_on_busy:
++					cancel.set()
++				raise CaptureBusy('A canceled capture is releasing its lease')
++			failure = checkpoint_failure if checkpoint else normal_failure
++			if failure is not None:
++				raise failure
++			try:
++				yield checkpoint_stage if checkpoint else normal_stage, manifest
++			finally:
++				events.append('released')
+ 
+-		def create_manual(self, *args, **kwargs):
+-			point = self.create_scheduled(*args, **kwargs)
+-			events[-1] = 'manual'
+-			point.public_id = 21
+-			point.kind = 'manual'
+-			return point
++		store = SimpleNamespace(
++			locked=locked, ensure_creation_allowed=lambda: events.append('capacity'),
++			create_scheduled=lambda operator, comment, *, source, **kwargs: commit('scheduled', source, kwargs),
++			create_manual=lambda operator, comment, *, source, **kwargs: commit('manual', source, kwargs),
++		)
++		bridge = SimpleNamespace(is_fully_stopped=lambda: offline, checkpoint_capture_allowed=capability, capture=capture)
++		monkeypatch.setattr(create_backup_task, 'GroupStore', lambda config: store)
++		monkeypatch.setattr(create_backup_task, 'get_bridge', lambda: bridge)
++		task = create_backup_task.CreateBackupTask.__new__(create_backup_task.CreateBackupTask)
++		task.config = Config.get_default()
++		task.config.roe_groups.enabled = True
++		task.config.roe_groups.online_checkpoint = True
++		task.config.roe_groups.nonblocking_online_capture = sealed
++		task.backup_tags = BackupTags().set(BackupTagName.scheduled, True) if scheduled else None
++		task.operator = Operator.console()
++		task.comment = 'ordinary fallback'
++		task.aborted_event = threading.Event()
++		task.broadcast = lambda message: None
++		task.get_aborted_text = lambda: 'aborted'
++		task.tr = lambda key: key
++		return task, manifest, events
+ 
+-	@contextlib.contextmanager
+-	def capture(config, cancel, *, checkpoint, offline_only):
+-		assert not offline_only
+-		if checkpoint:
+-			events.append('attempt_checkpoint')
+-			raise CaptureUnavailable('Unsupported checkpoint actor')
+-		events.append('attempt_ordinary')
+-		if not stage_available:
+-			raise CaptureUnavailable('Normal stage could not be published')
+-		yield stage, manifest
++	return create
+ 
+-	monkeypatch.setattr(create_backup_task, 'GroupStore', lambda config: Store())
+-	monkeypatch.setattr(create_backup_task, 'get_bridge', lambda: SimpleNamespace(capture=capture))
+-	task = create_backup_task.CreateBackupTask.__new__(create_backup_task.CreateBackupTask)
+-	task.config = Config.get_default()
+-	task.config.roe_groups.enabled = True
+-	task.config.roe_groups.online_checkpoint = True
+-	task.backup_tags = BackupTags().set(BackupTagName.scheduled, True) if scheduled else None
+-	task.operator = Operator.console()
+-	task.comment = 'ordinary fallback'
+-	task.aborted_event = threading.Event()
+-	task.broadcast = lambda message: None
+-	task.tr = lambda key: key
+-	expected = ['locked', 'capacity', 'attempt_checkpoint', 'attempt_ordinary']
+-	if stage_available:
+-		assert task.run() == (20 if scheduled else 21)
+-		expected.append('scheduled' if scheduled else 'manual')
+-	else:
+-		with pytest.raises(GroupStoreError, match='Stable normal backup unavailable.*Normal stage could not be published'):
+-			task.run()
+-	assert events == expected
++
++@pytest.mark.parametrize('sealed', [False, True])
++@pytest.mark.parametrize('scheduled', [False, True])
++def test_checkpoint_failure_can_publish_one_normal_point(managed_task, sealed, scheduled):
++	task, manifest, events = managed_task(
++		sealed=sealed, scheduled=scheduled, checkpoint_failure=CaptureUnavailable('Unsupported checkpoint actor'),
++	)
++	assert task.run() == 20
++	kind = 'scheduled' if scheduled else 'manual'
++	assert events == [
++		'locked', 'capacity', 'probe', ('checkpoint', False), ('normal', False),
++		(kind, {'normal_manifest': manifest, 'reason': 'Unsupported checkpoint actor'}), 'released', 'unlocked',
++	]
++
++
++@pytest.mark.parametrize('sealed', [False, True])
++@pytest.mark.parametrize('disabled', ['server-rule', 'pb-config', 'stopped'])
++def test_opted_out_backup_skips_checkpoint_capture(managed_task, sealed, disabled):
++	task, manifest, events = managed_task(sealed=sealed, offline=disabled == 'stopped', allowed=False)
++	task.config.roe_groups.online_checkpoint = disabled != 'pb-config'
++	assert task.run() == 20
++	assert ('checkpoint', False) not in events
++	assert ('probe' in events) == (disabled == 'server-rule')
++	assert ('normal', disabled == 'stopped') in events
++	commits = [entry[1] for entry in events if isinstance(entry, tuple) and entry[0] == 'manual']
++	assert len(commits) == 1 and commits[0]['normal_manifest'] is manifest and 'checkpoint' not in commits[0]
++
++
++@pytest.mark.parametrize('sealed', [False, True])
++def test_checkpoint_success_publishes_only_one_point(managed_task, sealed):
++	task, manifest, events = managed_task(sealed=sealed)
++	assert task.run() == 20
++	assert events == [
++		'locked', 'capacity', 'probe', ('checkpoint', False), ('manual', {'checkpoint': manifest}), 'released', 'unlocked',
++	]
++
++
++@pytest.mark.parametrize('sealed', [False, True])
++def test_unavailable_normal_stage_leaves_backup_uncreated(managed_task, sealed):
++	task, _, events = managed_task(
++		sealed=sealed, checkpoint_failure=CaptureUnavailable('Unsupported checkpoint actor'),
++		normal_failure=CaptureUnavailable('Normal stage could not be published'),
++	)
++	with pytest.raises(GroupStoreError, match='No managed backup was created.*Normal stage could not be published'):
++		task.run()
++	assert events == ['locked', 'capacity', 'probe', ('checkpoint', False), ('normal', False)]
++
++
++@pytest.mark.parametrize('failure', [None, CaptureUnavailable('Canceled during capture')])
++def test_canceled_checkpoint_does_not_retry_or_publish(managed_task, failure):
++	task, _, events = managed_task(sealed=True, checkpoint_failure=failure, cancel_at_checkpoint=True)
++	assert task.run() is None
++	assert events[3:4] == [('checkpoint', False)]
++	assert not any(isinstance(entry, tuple) and entry[0] in ('normal', 'manual') for entry in events)
++
++
++def test_checkpoint_commit_failure_does_not_retry_capture(managed_task):
++	task, manifest, events = managed_task(
++		sealed=True, commit_failure=ManagedCheckpointError('Checkpoint commit failed'),
++	)
++	with pytest.raises(ManagedCheckpointError, match='Checkpoint commit failed'):
++		task.run()
++	assert events == ['locked', 'capacity', 'probe', ('checkpoint', False), ('manual', {'checkpoint': manifest}), 'released']
++
++
++def test_busy_normal_fallback_retries_before_publishing(managed_task):
++	task, manifest, events = managed_task(
++		sealed=True, checkpoint_failure=CaptureUnavailable('Checkpoint stage timed out'), normal_busy_attempts=1,
++	)
++	assert task.run() == 20
++	assert events == [
++		'locked', 'capacity', 'probe', ('checkpoint', False), ('normal', False), ('normal', False),
++		('manual', {'normal_manifest': manifest, 'reason': 'Checkpoint stage timed out'}), 'released', 'unlocked',
++	]
++
++
++def test_busy_direct_normal_backup_does_not_retry(managed_task):
++	task, _, events = managed_task(sealed=True, allowed=False, normal_busy_attempts=1)
++	with pytest.raises(GroupStoreError, match='No managed backup was created'):
++		task.run()
++	assert events == ['locked', 'capacity', 'probe', ('normal', False)]
++
++
++def test_busy_normal_fallback_honors_cancellation(managed_task):
++	task, _, events = managed_task(
++		sealed=True, checkpoint_failure=CaptureUnavailable('Checkpoint stage timed out'),
++		normal_busy_attempts=1, cancel_on_busy=True,
++	)
++	assert task.run() is None
++	assert events == ['locked', 'capacity', 'probe', ('checkpoint', False), ('normal', False), 'unlocked']
++
++
++def test_busy_normal_fallback_respects_configured_wait_limit(managed_task):
++	task, _, events = managed_task(
++		sealed=True, checkpoint_failure=CaptureUnavailable('Checkpoint stage timed out'), normal_busy_attempts=2,
++	)
++	task.config.roe_groups.capture_reply_timeout_sec = 0.01
++	with pytest.raises(GroupStoreError, match='No managed backup was created'):
++		task.run()
++	assert events == ['locked', 'capacity', 'probe', ('checkpoint', False), ('normal', False)]
+diff --git a/tests/test_roe_server_bridge.py b/tests/test_roe_server_bridge.py
+--- a/tests/test_roe_server_bridge.py
++++ b/tests/test_roe_server_bridge.py
+@@ -12,7 +12,7 @@
+ 
+ from prime_backup.config.config import Config
+ from prime_backup.mcdr.roe_server_bridge import (
+-	CaptureUnavailable, RestoreStopRejected, RoeServerBridge, _CAPTURE, _SEALED_CAPTURE, _STOP,
++	CaptureBusy, CaptureUnavailable, RestoreStopRejected, RoeServerBridge, _CAPTURE, _SEALED_CAPTURE, _STOP,
+ )
+ from prime_backup.roe_checkpoint import MARKER, SIDECAR
+ 
+@@ -79,6 +79,71 @@
+ 		payload = json.dumps({'id': request_id, 'status': status, 'reason': 'world safety check'})
+ 		raw = f'[01:02:03] [Server thread/INFO]: {_STOP} {payload}'
+ 		self.bridge.filter_server_info(SimpleNamespace(is_from_server=True, is_player=False, logging_level='INFO', raw_content=raw))
++
++
++@pytest.mark.parametrize('allowed', ['true', 'false', None])
++def test_checkpoint_capability_requires_a_matching_console_reply(allowed):
++	server = FakeServer(None)
++	config = Config.get_default()
++	config.roe_groups.capture_reply_timeout_sec = 0.05
++
++	def reply(request_id, status, *, is_player=False):
++		server.bridge.filter_server_info(SimpleNamespace(
++			is_from_server=True, is_player=is_player, logging_level='INFO',
++			raw_content=f'[01:02:03] [Server thread/INFO]: CARPET_ROE_BACKUP_CAPABILITIES {request_id} checkpoint={status}',
++		))
++
++	def execute(command):
++		match = re.fullmatch(r'carpetroecheckpoint capabilities ([0-9a-f]{32})', command)
++		assert match is not None
++		token = match[1]
++		other_token = ('f' if token[0] == '0' else '0') + token[1:]
++		reply(token, 'true', is_player=True)
++		reply(other_token, 'true')
++		if allowed is not None:
++			reply(token, allowed)
++
++	server.execute = execute
++	assert server.bridge.checkpoint_capture_allowed(config, threading.Event()) == (allowed == 'true')
++	assert not server.bridge.requests
++
++
++def test_a_stopped_server_is_not_queried_for_checkpoint_capability():
++	server = FakeServer(None)
++	server._mcdr_server.set_server_state(ServerState.STOPPED)
++	server.pid = None
++	assert not server.bridge.checkpoint_capture_allowed(Config.get_default(), threading.Event())
++	assert not server.commands
++
++
++@pytest.mark.parametrize('reason,error', [
++	('Native backup is closing, unavailable, or already in flight', CaptureBusy),
++	('Complete native world ownership and its sealed baseline are not available', CaptureUnavailable),
++])
++def test_only_an_explicit_sealed_busy_rejection_can_be_retried(tmp_path, reason, error):
++	server = FakeServer(None)
++	config = Config.get_default()
++	config.backup.source_root = str(tmp_path)
++	config.roe_groups.nonblocking_online_capture = True
++	server.get_mcdr_config = lambda: {'working_directory': str(tmp_path)}
++
++	def execute(command):
++		server.commands.append(command)
++		_, verb, token, *_ = command.split()
++		if verb != 'snapshotNormal':
++			return
++		payload = json.dumps({'id': token, 'status': 'rejected', 'reason': reason})
++		server.bridge.filter_server_info(SimpleNamespace(
++			is_from_server=True, is_player=False, logging_level='INFO',
++			raw_content=f'[01:02:03] [Server thread/INFO]: {_SEALED_CAPTURE} {payload}',
++		))
++
++	server.execute = execute
++	with pytest.raises(error) as exc_info:
++		with server.bridge.capture(config, threading.Event(), checkpoint=False):
++			pytest.fail('A rejected busy request may not stage a backup')
++	assert type(exc_info.value) is error
++	assert len(server.commands) == 2 and server.commands[1].startswith('carpetroecheckpoint discardSnapshot ')
+ 
+ 
+ @pytest.mark.parametrize('decision', ['closing', 'vanilla'])

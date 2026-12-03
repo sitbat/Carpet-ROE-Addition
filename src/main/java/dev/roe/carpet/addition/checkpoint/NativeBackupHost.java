@@ -1,6 +1,5 @@
 package dev.roe.carpet.addition.checkpoint;
 
-import dev.roe.carpet.addition.CarpetRoeSettings;
 import dev.roe.carpet.addition.checkpoint.storage.FixedC2meActiveTerrain;
 import dev.roe.carpet.addition.checkpoint.storage.FixedC2meBaseline;
 import dev.roe.carpet.addition.checkpoint.storage.FixedC2meDistribution;
@@ -48,9 +47,11 @@ final class NativeBackupHost {
     }
 
     private static void requireMode(MinecraftServer server, NativeBackupTransport.Mode mode) throws IOException {
-        if (CheckpointRestart.isRecovering(server)
-                || mode == NativeBackupTransport.Mode.CHECKPOINT && !CarpetRoeSettings.checkpointRestart) {
-            throw new IOException("Online checkpoint capture is unavailable in the current server state");
+        if (CheckpointRestart.isRecovering(server)) {
+            throw new IOException("Online backup capture is unavailable during checkpoint recovery");
+        }
+        if (mode == NativeBackupTransport.Mode.CHECKPOINT && !CheckpointRestart.checkpointBackupEnabled()) {
+            throw new IOException("Enable checkpointBackup and checkpointRestart to create a checkpoint backup");
         }
     }
 

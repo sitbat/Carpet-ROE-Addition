@@ -81,6 +81,8 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
                 Map.entry("carpet.rule.commandRealPlayer.desc", "设置 /realplayer 召唤和访问离线玩家物品栏所需的权限。"),
                 Map.entry("carpet.rule.checkpointRestart.name", "检查点重启"),
                 Map.entry("carpet.rule.checkpointRestart.desc", "在游戏刻结束时保存支持的运行状态，等区块和常驻假人就绪后恢复。"),
+                Map.entry("carpet.rule.checkpointBackup.name", "检查点备份"),
+                Map.entry("carpet.rule.checkpointBackup.desc", "允许配套 Prime Backup 创建检查点备份。需要同时开启检查点重启。"),
                 Map.entry("carpet.rule.checkpointReplaceStop.name", "原版停服走检查点"),
                 Map.entry("carpet.rule.checkpointReplaceStop.desc", "普通停服命令等待检查点写入。需要同时开启检查点重启。恢复期间停服会保留原检查点。"),
                 Map.entry("carpet.rule.peekCompatibility.name", "Peek 容器提示兼容"),
