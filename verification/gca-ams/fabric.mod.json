@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "carpet-roe-gca-ams-verification",
+  "version": "1.0.0",
+  "name": "GCA AMS Ownership Verification",
+  "environment": "server",
+  "mixins": ["gca-ams-verification.mixins.json"],
+  "depends": {"minecraft": "26.3", "carpet-roe-addition": "*"}
+}

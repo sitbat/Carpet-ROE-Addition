@@ -2,6 +2,7 @@ package dev.roe.carpet.addition.realplayer;
 
 import com.mojang.logging.LogUtils;
 import dev.roe.carpet.addition.checkpoint.CheckpointRestart;
+import dev.roe.carpet.addition.checkpoint.storage.FixedCheckpointAux;
 import dev.roe.carpet.addition.command.RoeCommandFeedback;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
@@ -224,6 +225,7 @@ final class RealPlayerRecovery {
             throw new IOException("Pending inventory changed for " + owner);
         }
         Files.move(file, archive, StandardCopyOption.ATOMIC_MOVE);
+        FixedCheckpointAux.failed(file, "offline-inventory recovery archive moved outside the native journal");
         try {
             Files.deleteIfExists(archiveFile(file, owner, entry.revision(), "applying"));
         } catch (IOException exception) {
@@ -265,6 +267,7 @@ final class RealPlayerRecovery {
         Path reservation = archiveFile(file, owner, entry.revision(), "applying");
         try (FileChannel channel = FileChannel.open(reservation, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
             // If the archive move later fails, this revision must never write inventory again.
+            FixedCheckpointAux.failed(reservation, "offline-inventory recovery reservation created outside the native journal");
             channel.force(true);
         } catch (FileAlreadyExistsException interrupted) {
             throw new UnsafeRecoveryException("Pending inventory revision " + entry.revision()
@@ -302,6 +305,7 @@ final class RealPlayerRecovery {
                 throw new IOException("Inventory data changed while writing " + file);
             }
             Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            FixedCheckpointAux.failed(file, "offline-inventory state changed outside the native journal");
         } finally {
             Files.deleteIfExists(temporary);
         }

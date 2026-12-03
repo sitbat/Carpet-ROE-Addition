@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "dev.roe.carpet.addition.mixin.fixedsyncmatica",
+  "plugin": "dev.roe.carpet.addition.mixin.fixedsyncmatica.FixedSyncmaticaMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "server": [
+    "SyncmaticaWriteMixin",
+    "SyncmaticaWriteMixin$Index",
+    "SyncmaticaWriteMixin$Incoming",
+    "SyncmaticaWriteMixin$ServerExchange",
+    "SyncmaticaWriteMixin$BlobCreation",
+    "SyncmaticaWriteMixin$BlobWrite"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

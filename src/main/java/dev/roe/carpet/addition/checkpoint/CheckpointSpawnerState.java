@@ -16,9 +16,9 @@ import net.minecraft.world.level.levelgen.PhantomSpawner;
 final class CheckpointSpawnerState {
     private CheckpointSpawnerState() {}
 
-    static CompoundTag capture(ServerLevel level) {
+    static CompoundTag capture(ServerLevel level, Runnable check) {
         CompoundTag snapshot = new CompoundTag();
-        spawners(level).forEach((name, spawner) -> snapshot.putInt(name, spawner.roe$spawnerNextTick()));
+        spawners(level, check).forEach((name, spawner) -> snapshot.putInt(name, spawner.roe$spawnerNextTick()));
         return snapshot;
     }
 
@@ -28,7 +28,7 @@ final class CheckpointSpawnerState {
             return () -> {};
         }
         CompoundTag snapshot = saved.orElseThrow();
-        var spawners = spawners(level);
+        var spawners = spawners(level, () -> {});
         if (snapshot.size() != spawners.size()) {
             throw new IllegalStateException("Checkpoint spawners do not match " + level.dimension().identifier());
         }
@@ -41,9 +41,10 @@ final class CheckpointSpawnerState {
         return () -> restores.forEach(Runnable::run);
     }
 
-    private static Map<String, CheckpointSpawnerAccess> spawners(ServerLevel level) {
+    private static Map<String, CheckpointSpawnerAccess> spawners(ServerLevel level, Runnable check) {
         Map<String, CheckpointSpawnerAccess> spawners = new LinkedHashMap<>();
         for (CustomSpawner spawner : ((CheckpointSpawnerAccess.LevelAccess) level).roe$customSpawners()) {
+            check.run();
             String name = switch (spawner) {
                 case PhantomSpawner ignored -> "phantom";
                 case PatrolSpawner ignored -> "patrol";

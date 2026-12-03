@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.roe.carpet.addition.checkpoint.storage.xaero.mixin",
+  "plugin": "dev.roe.carpet.addition.checkpoint.storage.xaero.XaeroMixinGate",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "XaeroLevelMapIoMixin",
+    "XaeroLevelMapIdentityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
+import dev.roe.carpet.addition.checkpoint.storage.NativeBackupTransport;
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileVisitResult;
@@ -73,6 +74,7 @@ final class OnlineCheckpointStage {
                         .then(Commands.argument("requestId", StringArgumentType.word())
                                 .executes(context -> discard(context.getSource(),
                                         StringArgumentType.getString(context, "requestId"))))));
+        NativeBackupTransport.register(dispatcher, console, CheckpointRestart::nativeBackup);
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> stageCommand(String command, Mode mode) {

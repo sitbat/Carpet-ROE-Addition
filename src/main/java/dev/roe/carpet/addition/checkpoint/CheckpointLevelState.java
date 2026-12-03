@@ -47,29 +47,42 @@ public final class CheckpointLevelState {
     }
 
     static ListTag capture(MinecraftServer server, long nbtBudget) {
+        return capture(server, nbtBudget, () -> {});
+    }
+
+    static ListTag capture(MinecraftServer server, long nbtBudget, Runnable check) {
+        check.run();
         ListTag levels = new ListTag();
         var tickBudget = new CheckpointScheduledTicks.CaptureBudget(nbtBudget);
         for (ServerLevel level : server.getAllLevels()) {
+            check.run();
             CompoundTag state = new CompoundTag();
             state.putString("dimension", level.dimension().identifier().toString());
             state.putLong("time", level.getGameTime());
-            state.put("events", captureEvents(level));
-            Set<BlockPos> tickerPositions = activeTickerPositions(level);
-            state.put("pistons", capturePistons(level, tickerPositions));
-            state.putLongArray("block_entity_order", tickerPositions.stream().mapToLong(BlockPos::asLong).toArray());
-            state.put("entity_order", captureEntityOrder(level));
+            state.put("events", captureEvents(level, check));
+            check.run();
+            Set<BlockPos> tickerPositions = activeTickerPositions(level, check);
+            check.run();
+            long[] tickerOrder = new long[tickerPositions.size()];
+            state.put("pistons", capturePistons(level, tickerPositions, tickerOrder, check));
+            state.putLongArray("block_entity_order", tickerOrder);
+            check.run();
+            state.put("entity_order", captureEntityOrder(level, check));
+            check.run();
             state.put("random", captureRandom(level));
-            state.put("spawners", CheckpointSpawnerState.capture(level));
-            state.put("scheduled_ticks", CheckpointScheduledTicks.capture(level, tickBudget));
-            state.put("tickets", captureTickets(level));
+            state.put("spawners", CheckpointSpawnerState.capture(level, check));
+            state.put("scheduled_ticks", CheckpointScheduledTicks.capture(level, tickBudget, check));
+            state.put("tickets", captureTickets(level, check));
             levels.add(state);
         }
+        check.run();
         return levels;
     }
 
-    private static ListTag captureEvents(ServerLevel level) {
+    private static ListTag captureEvents(ServerLevel level, Runnable check) {
         ListTag saved = new ListTag();
         for (BlockEventData event : ((CheckpointBlockEventsAccess) level).roe$blockEvents()) {
+            checkEvery64(check, saved.size());
             CompoundTag entry = new CompoundTag();
             entry.putLong("position", event.pos().asLong());
             entry.putString("block", BuiltInRegistries.BLOCK.getKey(event.block()).toString());
@@ -80,11 +93,13 @@ public final class CheckpointLevelState {
         return saved;
     }
 
-    private static Set<BlockPos> activeTickerPositions(ServerLevel level) {
+    private static Set<BlockPos> activeTickerPositions(ServerLevel level, Runnable check) {
         CheckpointTickersAccess access = (CheckpointTickersAccess) level;
         Set<BlockPos> positions = new LinkedHashSet<>();
+        int visited = 0;
         for (List<TickingBlockEntity> list : List.of(access.roe$blockEntityTickers(), access.roe$pendingBlockEntityTickers())) {
             for (TickingBlockEntity ticker : list) {
+                checkEvery64(check, visited++);
                 if (!ticker.isRemoved()) {
                     BlockPos pos = ticker.getPos();
                     if (pos != null && level.shouldTickBlocksAt(ChunkPos.pack(pos))) {
@@ -96,13 +111,17 @@ public final class CheckpointLevelState {
         return positions;
     }
 
-    private static ListTag capturePistons(ServerLevel level, Set<BlockPos> positions) {
+    private static ListTag capturePistons(ServerLevel level, Set<BlockPos> positions, long[] order, Runnable check) {
         ListTag saved = new ListTag();
+        int index = 0;
         for (BlockPos pos : positions) {
+            checkEvery64(check, index);
+            long encodedPos = pos.asLong();
+            order[index++] = encodedPos;
             if (level.getBlockEntity(pos) instanceof PistonMovingBlockEntity piston) {
                 CheckpointPistonAccess fields = (CheckpointPistonAccess) piston;
                 CompoundTag entry = new CompoundTag();
-                entry.putLong("position", pos.asLong());
+                entry.putLong("position", encodedPos);
                 entry.putString("state", piston.getMovedState().toString());
                 entry.putFloat("progress", fields.roe$progress());
                 entry.putFloat("previous", fields.roe$previousProgress());
@@ -114,9 +133,10 @@ public final class CheckpointLevelState {
         return saved;
     }
 
-    private static ListTag captureEntityOrder(ServerLevel level) {
+    private static ListTag captureEntityOrder(ServerLevel level, Runnable check) {
         ListTag saved = new ListTag();
         ((CheckpointBlockEventsAccess) level).roe$entityTickList().forEach(entity -> {
+            checkEvery64(check, saved.size());
             UUID uuid = entity.getUUID();
             boolean required = entity instanceof PrimedTnt || entity instanceof AbstractMinecart;
             saved.add(new LongArrayTag(new long[]{uuid.getMostSignificantBits(), uuid.getLeastSignificantBits(), required ? 1 : 0}));
@@ -130,11 +150,13 @@ public final class CheckpointLevelState {
         return saved;
     }
 
-    private static ListTag captureTickets(ServerLevel level) {
+    private static ListTag captureTickets(ServerLevel level, Runnable check) {
+        check.run();
         Map<ChunkPos, Integer> anchors = new LinkedHashMap<>();
         TicketStorage storage = level.getChunkSource().getDataStorage().get(TicketStorage.TYPE);
         if (storage != null) {
             ((CheckpointTicketAccess) storage).roe$forEachTicket((pos, ticket) -> {
+                check.run();
                 int strength = ticket.getTicketLevel();
                 if (strength >= 0 && strength <= BLOCK_TICKING_LEVEL && ticket.getType().doesSimulate()) {
                     anchors.merge(pos, strength, Math::min);
@@ -143,12 +165,19 @@ public final class CheckpointLevelState {
         }
         ListTag saved = new ListTag();
         anchors.forEach((pos, strength) -> {
+            checkEvery64(check, saved.size());
             CompoundTag entry = new CompoundTag();
             entry.putLong("chunk", pos.pack());
             entry.putInt("level", strength);
             saved.add(entry);
         });
         return saved;
+    }
+
+    private static void checkEvery64(Runnable check, int row) {
+        if ((row & 63) == 0) {
+            check.run();
+        }
     }
 
     static void validateScheduledTicks(ListTag levels) {

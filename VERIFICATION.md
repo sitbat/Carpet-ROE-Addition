@@ -27,7 +27,17 @@
 
 ## Prime Backup 在线备份与回档
 
-最终隔离组合使用 Prime Backup `1.14.0+roe.2`、Carpet ROE `0.1.12+mc26.3`、MCDReforged 2.16.2 和 Windows NTFS。PB SHA-256 为 `4c875a39a2a55de2f870726115847340cfe436cbd37a2b70a46ac1ebfba13b45`。Carpet ROE JAR SHA-256 为 `8d162f9ffaecfa2fd6535bae1d6a9b65581ca6ec9957f151da0ca29cfb691b56`。
+### 固定版 C2ME 与 Carpet ROE 0.1.13
+
+隔离环境为 Minecraft Java 26.3、Java 25、C2ME `0.4.2-alpha.0.116`、MCDReforged 2.16.2 和 Windows NTFS。发行 JAR SHA-256 为 `caeedad7f34ddbe10500429f6552449d9a46948081eeb3ef6d817a30e182beb1`，Prime Backup `1.14.0+roe.3.nonblocking.4` 的 SHA-256 为 `07190cc3590162a401dab4ec4c80039288f9a43279d88435de080ef5ec169cbf`。
+
+- 发行包在双世吞和双破基岩机第一层运行期间从第 530 刻生成数字备份。检查点回档后再运行 512 刻，四台机器的终点见证与持续组相同。同点普通回档也通过。这次主线程采集约 105 毫秒，实际玩家跨刻间隔未在这一轮测量。前期隔离夹具另外核对过四台机器各 512 刻的有序事件摘要。
+- 使用同一对发行包加载 31 个固定模组，PB 实际定时生成编号 1，再从该点完成普通与检查点回档。短夹具主线程采集约 32 毫秒。Syncmatica 独立夹具用实际投影和蓝图验证两种回档，补齐缺失蓝图并复用内容一致的蓝图。
+- PB 故障回归覆盖进程硬退出、实际 Windows 目录共享冲突、旧版恢复目录残留、同号重试和原生文件保留规则。未完成的回档会留下恢复目录，现有世界可从旧文件人工恢复。
+
+### 早期联动验收
+
+早期隔离组合使用 Prime Backup `1.14.0+roe.2`、Carpet ROE `0.1.12+mc26.3`、MCDReforged 2.16.2 和 Windows NTFS。PB SHA-256 为 `4c875a39a2a55de2f870726115847340cfe436cbd37a2b70a46ac1ebfba13b45`。Carpet ROE JAR SHA-256 为 `8d162f9ffaecfa2fd6535bae1d6a9b65581ca6ec9957f151da0ca29cfb691b56`。
 
 - 手动、定时和受保护备份共用 24 个正式名额。实测手动点淘汰本组第一个可见定时点，下一次仍以该基准继续。全部受保护时停止创建，解除保护后同编号重试。首组隔离提取、失败恢复和原版数字历史均通过。
 - 检查点失败后仅从独立普通暂存创建仅存档点。实测后台备份期间改写在线文件，回档仍取到暂存原字节。保存覆盖地形、实体和 POI。预算超限拒绝发布，原冻结与 autosave 状态保持原值。

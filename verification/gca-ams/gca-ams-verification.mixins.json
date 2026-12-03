@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.roe.fixture.gcaams.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["GcaAmsProbeMixins$Command", "GcaAmsProbeMixins$Server"],
+  "injectors": {"defaultRequire": 1}
+}

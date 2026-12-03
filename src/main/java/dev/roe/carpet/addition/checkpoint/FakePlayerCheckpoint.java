@@ -48,14 +48,26 @@ public final class FakePlayerCheckpoint {
     }
 
     static void captureBlockers(MinecraftServer server, Consumer<IllegalStateException> report) {
-        List<EntityPlayerMPFake> players = checkpointPlayers(server);
+        Runnable check = () -> {};
+        captureBlockers(checkpointPlayers(server, check), report, check, GcaResidencyCheckpoint::requireEnabled);
+    }
+
+    private static void captureBlockers(List<EntityPlayerMPFake> players, Consumer<IllegalStateException> report,
+                                        Runnable check, Runnable requireResidency) {
         if (players.isEmpty()) {
             return;
         }
+        check.run();
         try {
-            GcaResidencyCheckpoint.requireEnabled();
+            requireResidency.run();
         } catch (IllegalStateException blocker) {
-            String names = String.join(", ", players.stream().map(ServerPlayer::getPlainTextName).toList());
+            check.run();
+            List<String> playerNames = new ArrayList<>(players.size());
+            for (EntityPlayerMPFake player : players) {
+                check.run();
+                playerNames.add(player.getPlainTextName());
+            }
+            String names = String.join(", ", playerNames);
             String diagnostic = blocker.getMessage() + " Online fake players: " + names + ".";
             if (blocker instanceof CheckpointBlocker known) {
                 report.accept(new CheckpointBlocker(diagnostic, "假人 " + names + "：" + known.chatMessage(),
@@ -65,6 +77,7 @@ public final class FakePlayerCheckpoint {
             }
         }
         for (EntityPlayerMPFake player : players) {
+            check.run();
             if (player.isSleeping()) {
                 report.accept(unsupported(player, "sleeping", "Wake the fake player.", "正在睡觉。请先唤醒。"));
             }
@@ -97,9 +110,26 @@ public final class FakePlayerCheckpoint {
     }
 
     public static ListTag capture(MinecraftServer server) {
-        checkCanCapture(server);
+        return capture(server, () -> {});
+    }
+
+    static ListTag capture(MinecraftServer server, Runnable check) {
+        return capture(server, check, GcaResidencyCheckpoint::requireEnabled);
+    }
+
+    static ListTag captureNative(MinecraftServer server, Runnable check) {
+        return capture(server, check, () -> GcaResidencyCheckpoint.requireNativeEnabled(server));
+    }
+
+    private static ListTag capture(MinecraftServer server, Runnable check, Runnable requireResidency) {
+        check.run();
+        List<EntityPlayerMPFake> players = checkpointPlayers(server, check);
+        captureBlockers(players, blocker -> {
+            throw blocker;
+        }, check, requireResidency);
         ListTag result = new ListTag();
-        for (EntityPlayerMPFake player : checkpointPlayers(server)) {
+        for (EntityPlayerMPFake player : players) {
+            check.run();
             CompoundTag snapshot = captureMotion(player);
             snapshot.store("uuid", UUIDUtil.CODEC, player.getUUID());
             snapshot.putString("name", player.getPlainTextName());
@@ -109,15 +139,21 @@ public final class FakePlayerCheckpoint {
             snapshot.putString("game_mode", player.gameMode.getGameModeForPlayer().name());
             var ops = player.registryAccess().createSerializationContext(NbtOps.INSTANCE);
             snapshot.store("main_hand", ItemStack.OPTIONAL_CODEC, ops, player.getMainHandItem());
+            check.run();
             snapshot.store("off_hand", ItemStack.OPTIONAL_CODEC, ops, player.getOffhandItem());
+            check.run();
             snapshot.putFloat("head_yaw", player.getYHeadRot());
             snapshot.putFloat("body_yaw", player.yBodyRot);
             snapshot.put("actions", actionPack(player).roe$captureActions());
+            check.run();
             snapshot.put("item_state", FakePlayerItemState.capture(player));
+            check.run();
             snapshot.put("mining", ((MiningState) player.gameMode).roe$captureMining());
             snapshot.put("actor_random", CheckpointRandomState.capture(player.getRandom(), player.getPlainTextName()));
             GcaFakePlayerCheckpoint.capture(player, snapshot);
+            check.run();
             OrgFakePlayerCheckpoint.capture(player, snapshot);
+            check.run();
             Entity vehicle = player.getVehicle();
             if (vehicle != null) {
                 CompoundTag mount = captureMotion(vehicle);
@@ -127,6 +163,7 @@ public final class FakePlayerCheckpoint {
             }
             result.add(snapshot);
         }
+        check.run();
         return result;
     }
 
@@ -294,9 +331,10 @@ public final class FakePlayerCheckpoint {
         }
     }
 
-    private static List<EntityPlayerMPFake> checkpointPlayers(MinecraftServer server) {
+    private static List<EntityPlayerMPFake> checkpointPlayers(MinecraftServer server, Runnable check) {
         List<EntityPlayerMPFake> players = new ArrayList<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            check.run();
             if (player instanceof EntityPlayerMPFake fake && !RealPlayerSessions.isManaged(fake)) {
                 players.add(fake);
             }

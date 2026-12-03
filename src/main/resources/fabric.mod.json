@@ -8,7 +8,19 @@
   "entrypoints": {
     "main": ["dev.roe.carpet.addition.CarpetRoeAddition"]
   },
-  "mixins": ["carpet-roe-addition.mixins.json"],
+  "mixins": [
+    "carpet-roe-addition.mixins.json",
+    "carpet-roe-fixed-c2me.mixins.json",
+    "xaero-map-owner.mixins.json",
+    "carpet-roe-syncmatica-owner.mixins.json",
+    "carpet-roe-replay-scope.mixins.json",
+    "carpet-roe-cuo-guard.mixins.json",
+    "carpet-roe-native-tis.mixins.json",
+    "carpet-roe-world-carpet.mixins.json",
+    "carpet-roe-native-gca-ams.mixins.json",
+    "carpet-roe-org-files.mixins.json",
+    "carpet-roe-fabric-registry-owner.mixins.json"
+  ],
   "depends": {
     "minecraft": "26.3",
     "java": ">=25",

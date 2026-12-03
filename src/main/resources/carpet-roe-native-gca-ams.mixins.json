@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "dev.roe.carpet.addition.mixin.nativegcaams",
+  "plugin": "dev.roe.carpet.addition.mixin.nativegcaams.GcaAmsMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "GcaConfigOwnerMixin",
+    "AmsOwnerBootMixin",
+    "AmsBlockLoaderStoreMixin",
+    "AmsTemplateOwnerMixin",
+    "AmsLocationStoreMixin",
+    "AmsLocationManagerMixin",
+    "AmsWelcomeOwnerMixin"
+  ],
+  "injectors": {"defaultRequire": 1}
+}

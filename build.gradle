@@ -41,7 +41,7 @@ processResources {
 
 sourceSets {
     verification {
-        compileClasspath += sourceSets.main.compileClasspath
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
     }
 }
 

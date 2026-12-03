@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "dev.roe.carpet.addition.mixin.fixedreplayscope",
+  "plugin": "dev.roe.carpet.addition.mixin.fixedreplayscope.ReplayScopeMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "server": [
+    "ReplayScopeMixin",
+    "ReplayScopeMixin$Factory",
+    "ReplayScopeMixin$Writer",
+    "ReplayScopeMixin$Recovery",
+    "ReplayScopeMixin$Roots",
+    "ReplayScopeMixin$Cleaner",
+    "ReplayScopeMixin$Viewer",
+    "ReplayScopeMixin$Cache",
+    "ReplayScopeMixin$ResourceCache"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

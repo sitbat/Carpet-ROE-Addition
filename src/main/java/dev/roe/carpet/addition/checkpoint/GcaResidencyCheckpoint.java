@@ -6,6 +6,7 @@ import carpet.api.settings.SettingsManager;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.roe.carpet.addition.checkpoint.storage.CarpetWorldFiles;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -28,17 +29,7 @@ public final class GcaResidencyCheckpoint {
 
     public static void requireEnabled() {
         SettingsManager settings = CarpetServer.settingsManager;
-        CarpetRule<?> rule = settings.getCarpetRule(RULE);
-        if (!FabricLoader.getInstance().isModLoaded("gca") || rule == null) {
-            throw new CheckpointBlocker("Install compatible GCA and persist fakePlayerResident, or log out the "
-                    + "online fake players before checkpointing.",
-                    "缺少兼容的 GCA，无法续跑。请让假人下线，或安装兼容的 GCA 并保存驻留设置。");
-        }
-        if (!Boolean.TRUE.equals(rule.value())) {
-            throw new CheckpointBlocker("Enable GCA fakePlayerResident with /carpet setDefault fakePlayerResident true "
-                    + "before checkpointing online fake players.",
-                    "GCA 驻留未开启。请运行 /carpet setDefault fakePlayerResident true");
-        }
+        CarpetRule<?> rule = requireLive(settings);
         Object saved;
         try {
             saved = readStartupRules(settings).get(RULE);
@@ -52,6 +43,38 @@ public final class GcaResidencyCheckpoint {
             case String value when value.equals("false") -> false;
             case null, default -> Boolean.TRUE.equals(rule.defaultValue());
         };
+        requirePersisted(enabledAtStartup);
+    }
+
+    /** The online cut uses the certified Carpet file version already owned by this boot. */
+    static void requireNativeEnabled(MinecraftServer server) {
+        var rule = requireLive(CarpetServer.settingsManager);
+        boolean persisted;
+        try {
+            persisted = CarpetWorldFiles.persistedBoolean(server, RULE, Boolean.TRUE.equals(rule.defaultValue()));
+        } catch (IOException error) {
+            throw new CheckpointBlocker("Could not verify the persisted GCA fakePlayerResident rule: "
+                    + error.getMessage(), "无法核对已记录的 GCA 驻留默认设置。", error);
+        }
+        requirePersisted(persisted);
+    }
+
+    private static CarpetRule<?> requireLive(SettingsManager settings) {
+        CarpetRule<?> rule = settings.getCarpetRule(RULE);
+        if (!FabricLoader.getInstance().isModLoaded("gca") || rule == null) {
+            throw new CheckpointBlocker("Install compatible GCA and persist fakePlayerResident, or log out the "
+                    + "online fake players before checkpointing.",
+                    "缺少兼容的 GCA，无法续跑。请让假人下线，或安装兼容的 GCA 并保存驻留设置。");
+        }
+        if (!Boolean.TRUE.equals(rule.value())) {
+            throw new CheckpointBlocker("Enable GCA fakePlayerResident with /carpet setDefault fakePlayerResident true "
+                    + "before checkpointing online fake players.",
+                    "GCA 驻留未开启。请运行 /carpet setDefault fakePlayerResident true");
+        }
+        return rule;
+    }
+
+    private static void requirePersisted(boolean enabledAtStartup) {
         if (!enabledAtStartup) {
             throw new CheckpointBlocker("Persist GCA fakePlayerResident with /carpet setDefault fakePlayerResident true "
                     + "before checkpointing online fake players.",

@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "dev.roe.carpet.addition.mixin.storagecarpet",
+  "plugin": "dev.roe.carpet.addition.mixin.storagecarpet.CarpetWorldFilesMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {"defaultRequire": 1},
+  "mixins": [
+    "CarpetSettingsOwnerMixin",
+    "ScarpetNativeWriterMixin",
+    "ScarpetNativeWriterMixin$ScriptData",
+    "ScarpetNativeWriterMixin$Uninstall",
+    "ScarpetRuntimeMixin$HostAccess",
+    "ScarpetRuntimeMixin$Async",
+    "ScarpetRuntimeMixin$AppStore",
+    "ScarpetRuntimeMixin$Datapack"
+  ]
+}

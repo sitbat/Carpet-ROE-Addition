@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.roe.carpet.addition.mixin.nativetis",
+  "plugin": "dev.roe.carpet.addition.mixin.nativetis.TisOwnerMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "TisOwnerMixins$ServerStartup",
+    "TisOwnerMixins$LoggerStorage",
+    "TisOwnerMixins$RecorderConfig",
+    "TisOwnerMixins$Recorder"
+  ],
+  "injectors": {"defaultRequire": 1}
+}

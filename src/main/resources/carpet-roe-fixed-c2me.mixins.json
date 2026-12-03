@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "dev.roe.carpet.addition.mixin.fixedc2me",
+  "plugin": "dev.roe.carpet.addition.mixin.fixedc2me.FixedC2meMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "FixedC2meCutWindowMixin$ChunkAction",
+    "FixedC2meCutWindowMixin$LightPublication",
+    "FixedScalableLuxCutMixin$Task",
+    "FixedScalableLuxCutMixin$Load",
+    "FixedScalableLuxCutMixin$Nibble",
+    "FixedScalableLuxCutMixin$ChunkArrays",
+    "FixedC2meDiskMixin",
+    "FixedC2mePhysicalIoMixin",
+    "FixedC2mePublicationMixin$Generation",
+    "FixedC2mePublicationMixin$Full",
+    "FixedC2meSerializableChunkMixin",
+    "InventoryRosterMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

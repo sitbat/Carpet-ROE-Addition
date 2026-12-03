@@ -40,15 +40,21 @@ public final class CheckpointScheduledTicks {
     private CheckpointScheduledTicks() {}
 
     public static CompoundTag capture(ServerLevel level, CaptureBudget budget) {
+        return capture(level, budget, () -> {});
+    }
+
+    static CompoundTag capture(ServerLevel level, CaptureBudget budget, Runnable check) {
+        check.run();
         ListTag chunks = new ListTag();
-        forEachCapturedChunk(level, (packed, blockTicks, fluidTicks) -> {
+        forEachCapturedChunk(level, check, (packed, blockTicks, fluidTicks) -> {
             budget.accountRows(blockTicks.count() + (long) fluidTicks.count());
             CompoundTag chunk = new CompoundTag();
             chunk.putLong("chunk", packed);
-            chunk.put("blocks", captureTicks(blockTicks, BuiltInRegistries.BLOCK));
-            chunk.put("fluids", captureTicks(fluidTicks, BuiltInRegistries.FLUID));
+            chunk.put("blocks", captureTicks(blockTicks, BuiltInRegistries.BLOCK, check));
+            chunk.put("fluids", captureTicks(fluidTicks, BuiltInRegistries.FLUID, check));
             chunks.add(chunk);
         });
+        check.run();
         CompoundTag snapshot = new CompoundTag();
         snapshot.putLong("next_order", ((CheckpointSubTickAccess) level).roe$subTickCount());
         snapshot.put("chunks", chunks);
@@ -57,16 +63,21 @@ public final class CheckpointScheduledTicks {
 
     static Estimate estimate(MinecraftServer server) {
         Estimate estimate = new Estimate();
+        Runnable check = () -> {};
         for (ServerLevel level : server.getAllLevels()) {
-            forEachCapturedChunk(level, estimate::account);
+            forEachCapturedChunk(level, check, estimate::account);
         }
         return estimate;
     }
 
-    private static void forEachCapturedChunk(ServerLevel level, ChunkQueuesConsumer consumer) {
+    private static void forEachCapturedChunk(ServerLevel level, Runnable check, ChunkQueuesConsumer consumer) {
         var blocks = containers(level.getBlockTicks());
         var fluids = containers(level.getFluidTicks());
+        int visited = 0;
         for (var entry : blocks.long2ObjectEntrySet()) {
+            if ((visited++ & 63) == 0) {
+                check.run();
+            }
             long packed = entry.getLongKey();
             ChunkPos pos = ChunkPos.unpack(packed);
             LevelChunkTicks<Block> blockTicks = entry.getValue();
@@ -83,7 +94,8 @@ public final class CheckpointScheduledTicks {
         void accept(long chunk, LevelChunkTicks<Block> blocks, LevelChunkTicks<Fluid> fluids);
     }
 
-    private static <T> CompoundTag captureTicks(LevelChunkTicks<T> container, Registry<T> registry) {
+    private static <T> CompoundTag captureTicks(LevelChunkTicks<T> container, Registry<T> registry, Runnable check) {
+        check.run();
         int count = container.count();
         ListTag types = new ListTag();
         long[] positions = new long[count];
@@ -97,6 +109,9 @@ public final class CheckpointScheduledTicks {
             // Keep native queue encounter order, including ticks with equal comparator keys.
             var ticks = container.getAll().iterator();
             for (int row = 0; ticks.hasNext(); row++) {
+                if ((row & 63) == 0) {
+                    check.run();
+                }
                 ScheduledTick<T> tick = ticks.next();
                 T type = tick.type();
                 int typeIndex = indices.getInt(type);

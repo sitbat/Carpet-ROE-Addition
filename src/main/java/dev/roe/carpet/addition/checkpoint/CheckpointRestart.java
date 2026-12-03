@@ -7,6 +7,8 @@ import com.mojang.logging.LogUtils;
 import dev.roe.carpet.addition.CarpetRoeSettings;
 import dev.roe.carpet.addition.command.RoeCommandFeedback;
 import dev.roe.carpet.addition.mixin.CheckpointPoiStorageAccess;
+import dev.roe.carpet.addition.checkpoint.storage.NativeBackupTransport;
+import dev.roe.carpet.addition.checkpoint.storage.NativeCutDeadline;
 import dev.roe.carpet.addition.mixin.RoeCommandSourceAccess;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
 import java.io.BufferedInputStream;
@@ -20,14 +22,17 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -36,14 +41,17 @@ import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.WorldData;
+import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
 public final class CheckpointRestart {
@@ -66,8 +74,10 @@ public final class CheckpointRestart {
     private final Path file;
     private volatile StopRequest requestedStop;
     private OnlineCheckpointStage.Request requestedBackup;
+    private NativeBackupTransport nativeBackup;
     private Snapshot saved;
     private ListTag fakePlayers;
+    private final HashSet<UUID> claimedGcaResidents = new HashSet<>();
     private List<CheckpointLevelState.DimensionRestore> dimensions;
     private UUID writingBatch;
     private volatile CheckpointSaveFailures saveFailures;
@@ -211,6 +221,7 @@ public final class CheckpointRestart {
 
     public static void beforeWorldLoad(MinecraftServer server) {
         CheckpointRestart job = new CheckpointRestart(server);
+        job.nativeBackup = NativeBackupHost.create(server);
         current = job;
         if (Files.notExists(job.file, LinkOption.NOFOLLOW_LINKS)) {
             return;
@@ -230,9 +241,55 @@ public final class CheckpointRestart {
 
     public static void afterWorldLoad(MinecraftServer server) {
         CheckpointRestart job = current;
-        if (job != null && job.server == server && job.recovering && job.failure == null) {
+        if (job != null && job.server == server && job.recovering && job.failure == null && job.saved != null) {
             job.prepareRecovery();
         }
+    }
+
+    /** Only the native GCA resident call at the end of loadLevel may claim this profile. */
+    public static UUID claimOfflineGcaResident(MinecraftServer server, String name, String dimension,
+                                                Vec3 position, GameType mode) {
+        CheckpointRestart job = current;
+        if (job == null || job.server != server || !job.recovering || !server.isSameThread()) {
+            return null;
+        }
+        // The GCA resident callback and our normal preparation share the loadLevel RETURN boundary.
+        afterWorldLoad(server);
+        if (job.failure != null || job.recoveryBatch == null || job.fakePlayers == null) {
+            return null;
+        }
+        CompoundTag match = null;
+        for (Tag tag : job.fakePlayers) {
+            if (tag instanceof CompoundTag actor && name.equalsIgnoreCase(actor.getStringOr("name", ""))) {
+                if (match != null || !name.equals(actor.getStringOr("name", ""))) {
+                    throw new IllegalStateException("The checkpoint resident name is ambiguous: " + name);
+                }
+                match = actor;
+            }
+        }
+        if (match == null) {
+            return null;
+        }
+        UUID recorded = match.read("uuid", UUIDUtil.CODEC).orElseThrow();
+        if (!UUIDUtil.createOfflinePlayerUUID(name).equals(recorded)
+                && !UUIDUtil.createOfflinePlayerUUID(name.toLowerCase(Locale.ROOT)).equals(recorded)) {
+            return null;
+        }
+        Vec3 recordedPosition = new Vec3(match.getDouble("x").orElseThrow(), match.getDouble("y").orElseThrow(),
+                match.getDouble("z").orElseThrow());
+        if (!dimension.equals(match.getStringOr("dimension", "")) || !mode.name().equals(match.getStringOr("game_mode", ""))
+                || position == null || !(position.distanceToSqr(recordedPosition) < 1.0E-10)) {
+            throw new IllegalStateException("The saved GCA resident does not match the checkpoint: " + name);
+        }
+        if (server.getPlayerList().getPlayer(recorded) != null || server.getPlayerList().getPlayerByName(name) != null
+                || RealPlayerSessions.hasPendingRecovery(server, recorded)) {
+            throw new IllegalStateException("The GCA resident profile is already in use: " + name);
+        }
+        Path player = server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(recorded + ".dat");
+        if (!Files.isRegularFile(player, LinkOption.NOFOLLOW_LINKS) || !job.claimedGcaResidents.add(recorded)) {
+            throw new IllegalStateException("Cannot claim the matching GCA resident player data: " + name);
+        }
+        return recorded;
     }
 
     public static void beforeTick(MinecraftServer server) {
@@ -253,6 +310,20 @@ public final class CheckpointRestart {
             job.pollRecovery();
         } else if (job.requestedBackup != null) {
             job.backupAtBoundary();
+        } else if (job.nativeBackup != null) {
+            job.nativeBackup.boundary();
+        }
+    }
+
+    static NativeBackupTransport nativeBackup(MinecraftServer server) {
+        var job = current;
+        return job != null && job.server == server ? job.nativeBackup : null;
+    }
+
+    public static void closeNativeBackup(MinecraftServer server) {
+        var transport = nativeBackup(server);
+        if (transport != null) {
+            transport.close();
         }
     }
 
@@ -779,7 +850,7 @@ public final class CheckpointRestart {
             if (request.mode() == OnlineCheckpointStage.Mode.CHECKPOINT) {
                 FakePlayerCheckpoint.checkCanCapture(server);
                 batch = UUID.randomUUID();
-                snapshot = captureSnapshot(batch);
+                snapshot = captureSnapshot(batch, request.deadline());
             }
             request.requireTimeRemaining();
             long saveStarted = System.nanoTime();
@@ -871,12 +942,80 @@ public final class CheckpointRestart {
     }
 
     private CompoundTag captureSnapshot(UUID batch) {
+        return captureSnapshot(batch, Long.MAX_VALUE);
+    }
+
+    private CompoundTag captureSnapshot(UUID batch, long deadline) {
+        return captureSnapshot(batch, deadline, false);
+    }
+
+    private CompoundTag captureSnapshot(UUID batch, long deadline, boolean nativeFiles) {
+        Runnable checkActors = () -> NativeCutDeadline.require(deadline, "checkpoint actors");
+        Runnable checkLevels = () -> NativeCutDeadline.require(deadline, "checkpoint level state");
+        checkActors.run();
+        ListTag actors = nativeFiles ? FakePlayerCheckpoint.captureNative(server, checkActors)
+                : FakePlayerCheckpoint.capture(server, checkActors);
         CompoundTag snapshot = new CompoundTag();
         snapshot.putInt("format", FORMAT);
         snapshot.putString(CheckpointSaveBatch.MARKER_TAG, batch.toString());
-        snapshot.put("levels", CheckpointLevelState.capture(server, NBT_LIMIT));
-        snapshot.put("fake_players", FakePlayerCheckpoint.capture(server));
+        checkLevels.run();
+        snapshot.put("levels", CheckpointLevelState.capture(server, NBT_LIMIT, checkLevels));
+        snapshot.put("fake_players", actors);
+        checkLevels.run();
         return snapshot;
+    }
+
+    public record NativeBackupInputs(CompoundTag marker, Set<String> residents, Set<UUID> checkpointActors) {
+        public void writeSidecar(Path path, UUID batch) throws IOException {
+            if (marker == null || batch == null || !batch.equals(CheckpointSaveBatch.readMarkerBatch(marker))) {
+                throw new IOException("The native backup does not contain this checkpoint batch");
+            }
+            writeSnapshot(path, marker);
+            verifySnapshot(path, batch);
+        }
+    }
+
+    /** Both native and ordinary staging use the same complete-tick checkpoint state. */
+    public static NativeBackupInputs captureNativeBackup(MinecraftServer server, UUID batch) throws IOException {
+        return captureNativeBackup(server, batch, Long.MAX_VALUE);
+    }
+
+    public static NativeBackupInputs captureNativeBackup(MinecraftServer server, UUID batch, long deadline) throws IOException {
+        NativeCutDeadline.require(deadline, "checkpoint preflight");
+        var job = current;
+        if (job == null || job.server != server || !server.isSameThread() || !server.isRunning()
+                || job.recovering || job.requestedStop != null || batch != null && !CarpetRoeSettings.checkpointRestart) {
+            throw new IOException("The world is unavailable for an online checkpoint");
+        }
+        if (RealPlayerSessions.hasActiveSession(server)) {
+            throw new IOException("An active /realplayer inventory session prevents a stable online backup");
+        }
+        CompoundTag marker = null;
+        var actorIds = new HashSet<UUID>();
+        var actorNames = new HashSet<String>();
+        if (batch != null) {
+            marker = job.captureSnapshot(batch, deadline, true);
+            for (var item : marker.getList("fake_players").orElseThrow()) {
+                NativeCutDeadline.require(deadline, "checkpoint actor roster");
+                var actor = (CompoundTag) item;
+                if (!actorIds.add(actor.read("uuid", UUIDUtil.CODEC).orElseThrow())
+                        || !actorNames.add(actor.getString("name").orElseThrow())) {
+                    throw new IOException("The checkpoint contains duplicated fake player identities");
+                }
+            }
+        }
+        var residents = new HashSet<String>();
+        for (var player : server.getPlayerList().getPlayers()) {
+            NativeCutDeadline.require(deadline, "native fake player roster");
+            if (player instanceof carpet.patches.EntityPlayerMPFake && !residents.add(player.getPlainTextName())) {
+                throw new IOException("The native fake player roster contains duplicated names");
+            }
+        }
+        if (marker != null && !residents.equals(actorNames)) {
+            throw new IOException("The native fake player roster differs from the checkpoint actors");
+        }
+        NativeCutDeadline.require(deadline, "native fake player roster");
+        return new NativeBackupInputs(marker, Set.copyOf(residents), Set.copyOf(actorIds));
     }
 
     static void writeSnapshot(Path temporary, CompoundTag snapshot) throws IOException {

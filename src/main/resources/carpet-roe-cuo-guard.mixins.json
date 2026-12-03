@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "dev.roe.carpet.addition.mixin.fixedcuo",
+  "plugin": "dev.roe.carpet.addition.mixin.fixedcuo.CuoChunkMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "server": ["CuoChunkCommandMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
