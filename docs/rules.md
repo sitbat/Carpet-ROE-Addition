@@ -128,7 +128,7 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 
 ## Peek 容器提示兼容
 
-`peekCompatibility` 默认关闭。开启后，在 Minecraft Java 26.3 专用服务端为 Fabric Peek 客户端更新放置后的潜影盒盒盖和饰纹陶罐提示。饰纹陶罐需要在客户端的 `config/peek/peek.properties` 中开启 `show_decorated_pot_hint`。原版会在区块初始同步时发送陶罐内容，本规则补发瞄准期间的内容变化。物品栏内的提示沿用 Peek 客户端自身功能。 [Peek 26.3 发行版本](https://modrinth.com/mod/peek/versions?g=26.3) · [Peek 配置](https://modrepo.de/minecraft/peek/wiki/configuration)
+`peekCompatibility` 默认关闭。开启后，Minecraft Java 26.3 服务端按 Peek 的区块追踪方式同步放置后的潜影盒与饰纹陶罐。客户端的陶罐提示由 `config/peek/peek.properties` 中的 `show_decorated_pot_hint` 控制。物品栏内的提示沿用 Peek 客户端自身功能。 [Peek 配置](https://modrepo.de/minecraft/peek/wiki/configuration)
 
 ```text
 /carpet peekCompatibility true
@@ -137,8 +137,6 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 /carpet removeDefault peekCompatibility
 ```
 
-同一连接可热切。服务端每五个玩家刻检查一次当前瞄准且已发送的区块内的目标，并按原版交互距离和 `mayInteract` 判定。潜影盒须能开盖并通过锁检查。饰纹陶罐限生存和创造模式。两种方块均跳过尚未展开的战利品表。若领地模组从其他入口限制互动，请先确认其权限能通过 `mayInteract` 或下文的 Servux 策略反映，再启用规则。
+潜影盒数据随首次区块同步发送。容器状态变化时，服务端通过原版方块实体包向追踪该区块的玩家推送更新。陶罐首次数据由 Minecraft 提供，放入物品等内容变更会触发更新。所有追踪该区块的玩家均可接收这些包，包括普通客户端。
 
-服务端安装 Servux 时，本规则同时要求其 `entity_data` provider 已启用，且该玩家通过该 provider 的权限检查。它沿用 Servux 已有的权限等级及权限后端覆盖（如 LuckPerms），不需要安装 Servux 客户端。无法读取已安装 Servux 的权限接口时，补发同步停用并记录服务端告警。Servux 权限适用于本规则补发的数据，陶罐的首次区块同步由原版管理。服务端仅安装 Carpet 和 Carpet ROE Addition 即可独立使用。装有原版 Peek 服务端时，本规则停用补发。
-
-提示数据通过单玩家原版方块实体包发送。普通客户端也能照常加入，满足条件时会收到相同的数据。关闭规则后停止补发，已经收到的数据可能仍被客户端保留。清理潜影盒提示会等玩家退出当前容器界面，以免影响 Peek 客户端的菜单。
+热切会影响之后的区块同步和容器事件。玩家已经追踪的静态容器会在下次变动或重新加载区块时收到对应数据。规则关闭后，客户端已收到的数据可保留至区块卸载。服务端已安装原版 Peek 时，由原版 Peek 负责同步。

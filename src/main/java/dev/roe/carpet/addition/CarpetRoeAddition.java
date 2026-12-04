@@ -86,7 +86,7 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
                 Map.entry("carpet.rule.checkpointReplaceStop.name", "原版停服走检查点"),
                 Map.entry("carpet.rule.checkpointReplaceStop.desc", "普通停服命令等待检查点写入。需要同时开启检查点重启。恢复期间停服会保留原检查点。"),
                 Map.entry("carpet.rule.peekCompatibility.name", "Peek 容器提示兼容"),
-                Map.entry("carpet.rule.peekCompatibility.desc", "为玩家可交互的潜影盒和饰纹陶罐提供 Peek 提示，沿用已安装 Servux 的容器数据权限。"));
+                Map.entry("carpet.rule.peekCompatibility.desc", "向跟踪区块的客户端同步潜影盒和饰纹陶罐内容，供 Peek 显示。服务端已安装 Peek 时由 Peek 处理。"));
     }
 
     public static boolean fastRemovalEnabled() {

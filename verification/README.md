@@ -152,24 +152,12 @@ if ($LASTEXITCODE -ne 0 -or (Test-Path $Marker)) { throw 'Checkpoint recovery fa
 
 ## Peek 容器提示
 
-在新的回环隔离服使用 Minecraft Java 26.3、Fabric Loader 0.20.1、Carpet 和待测 JAR。启动一份安装 Fabric Peek 的测试客户端，确认版本为 `1.6.0+26.3` 或 `1.6.2+26.3`，并在客户端的 `config/peek/peek.properties` 中启用 `show_decorated_pot_hint`。服务端先不放 Peek、Servux 或 Fabric API。以下命令由服务端控制台执行，把 `PreviewTester` 换成测试玩家名。
+在回环隔离服使用 Minecraft Java 26.3、Fabric Loader 0.20.1、Carpet 和待测 JAR。服务端先仅装 Carpet 和待测 JAR。准备两个客户端追踪同一区块，其中一人背向容器。Peek 客户端需在 `config/peek/peek.properties` 中开启 `show_decorated_pot_hint` 才显示陶罐提示。另用同一套环境安装原版 Peek `1.6.2+26.3` 作同步对照。
 
-```text
-fill 98 69 98 107 69 108 stone
-setblock 100 71 103 shulker_box[facing=up]{Items:[{Slot:0b,id:"minecraft:diamond",count:1}]}
-setblock 103 71 103 decorated_pot{item:{id:"minecraft:emerald",count:2}}
-tp PreviewTester 100.5 70 100.5 facing 100.5 71.5 103.5
-carpet peekCompatibility
-carpet peekCompatibility true
-carpet peekCompatibility false
-carpet peekCompatibility true
-```
-
-1. 同一连接直接瞄准潜影盒。核对默认关闭、热开、热关和再次开启。用普通客户端重进并核对正常登录、容器交互。Peek 客户端打开正常的潜影盒菜单后切换规则，确认菜单物品仍走原版同步。
-2. 以生存模式瞄准陶罐。核对原版加载时可见的初始提示。在关闭规则的对照组和开启规则的候选组，从客户端向已经追踪的陶罐放入同种物品，比较提示是否随内容更新。规则切换后读取陶罐和潜影盒的物品数据，并核对仅瞄准不会改变数据或展开战利品表。
-3. 分别从射程外、隔墙、旁观模式、出生点保护内尝试，检查本规则是否按权限停止补发。分别对方块 NBT 设锁或设置尚未展开的战利品表，堵住潜影盒盖，并瞄准普通箱子作为非对应目标。陶罐原版区块包的初始信息应当与关闭规则时一致。
-4. 执行 `carpet setDefault peekCompatibility true` 后正常关服，再从同一测试世界启动，核对重进即生效。加入原版 Peek 服务端后，核对 Carpet ROE 的同步不与它并行。
-5. 在带 Servux 的独立测试服，用测试服自己的配置分别启用等级 0、等级 2 及关闭 `entity_data`。等级 0 使用非管理员测试，等级 2 分别用非管理员和管理员测试。关掉 provider 后还原其余条件以检查同步被拒。Peek 客户端无需装 Servux 的配套客户端模组。
+1. 建立装有物品的潜影盒和陶罐。保持 `peekCompatibility` 关闭，检查首次区块数据。开启规则并让两名玩家重新进入区块，核对初始潜影盒物品和原版陶罐数据。
+2. 修改潜影盒物品，检查两名追踪玩家都收到原版方块实体更新包。重复提交相同数据，检查重复包。移除最后一件物品，确认客户端盒内状态清空。
+3. 对陶罐进行普通右键放入和数据修改，检查两名追踪玩家各收到一份更新，且均包含物品与陶片数据。将其中一人移出区块追踪范围，核对后续更新的接收者。
+4. 在同一连接中按开启、关闭、再次开启的顺序作真实容器修改，核对各阶段同步。加入原版 Peek 服务端，检查 Carpet ROE 的同步让位。用 `carpet setDefault peekCompatibility true` 验证规则的持久化设置。
 
 ## 性能与专用夹具
 

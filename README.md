@@ -20,7 +20,7 @@ Minecraft Java 26.3 专用服务端的 Carpet 扩展，提供方块实体优化�
 | [`commandRealPlayer`](docs/rules.md#离线物品栏会话) | 访问指定离线玩家的物品栏和末影箱 |
 | [`checkpointRestart`](docs/rules.md#检查点重启) | 计划停服后恢复支持的机器和假人状态 |
 | [`checkpointReplaceStop`](docs/rules.md#让普通停服使用检查点) | 让普通停服使用检查点 |
-| [`peekCompatibility`](docs/rules.md#peek-容器提示兼容) | 同步当前瞄准的潜影盒和饰纹陶罐提示 |
+| [`peekCompatibility`](docs/rules.md#peek-容器提示兼容) | 随区块和容器变化同步潜影盒与饰纹陶罐提示 |
 
 ## 手册
 

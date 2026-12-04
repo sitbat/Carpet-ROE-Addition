@@ -1,6 +1,7 @@
 package dev.roe.carpet.addition;
 
 import carpet.api.settings.Rule;
+import dev.roe.carpet.addition.peek.PeekCompatibility;
 
 public final class CarpetRoeSettings {
     private CarpetRoeSettings() {}
@@ -26,6 +27,6 @@ public final class CarpetRoeSettings {
     @Rule(categories = {"ROE", "experimental"})
     public static boolean checkpointReplaceStop = false;
 
-    @Rule(categories = "ROE")
+    @Rule(categories = "ROE", validators = PeekCompatibility.RuleChange.class)
     public static boolean peekCompatibility = false;
 }
