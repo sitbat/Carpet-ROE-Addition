@@ -2,6 +2,7 @@ package dev.roe.carpet.addition.villager;
 
 import com.mojang.serialization.Codec;
 import dev.roe.carpet.addition.CarpetRoeAddition;
+import dev.roe.carpet.addition.CarpetRoeSettings;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
@@ -46,6 +47,9 @@ public final class VillagerTradeOnly extends SavedData {
     }
 
     public static boolean enabled(MinecraftServer server) {
+        if (!CarpetRoeSettings.villagerTradeOnly) {
+            return false;
+        }
         var data = forServer(server);
         return data != null && !data.blocks.isEmpty();
     }

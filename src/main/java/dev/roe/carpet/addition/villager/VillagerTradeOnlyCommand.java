@@ -3,8 +3,10 @@ package dev.roe.carpet.addition.villager;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import dev.roe.carpet.addition.CarpetRoeSettings;
 import dev.roe.carpet.addition.command.RoeCommandFeedback;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -24,8 +26,9 @@ public final class VillagerTradeOnlyCommand {
     private VillagerTradeOnlyCommand() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
+        Predicate<CommandSourceStack> enabled = source -> CarpetRoeSettings.villagerTradeOnly;
         dispatcher.register(Commands.literal("villagerTradeOnly")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(enabled.and(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)))
                 .then(Commands.literal("add")
                         .then(Commands.argument("block", ResourceArgument.resource(buildContext, Registries.BLOCK))
                                 .executes(context -> add(context.getSource(), BuiltInRegistries.BLOCK.getKey(

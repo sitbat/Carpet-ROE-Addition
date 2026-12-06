@@ -141,18 +141,24 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 
 热切会影响之后的区块同步和容器事件。玩家已经追踪的静态容器会在下次变动或重新加载区块时收到对应数据。规则关闭后，客户端已收到的数据可保留至区块卸载。服务端已安装原版 Peek 时，由原版 Peek 负责同步。
 
-## 村民交易模式命令
+## 村民交易模式
 
-权限等级 2 或以上的管理员可登记方块 ID。登记表适用于同一存档的所有维度，新世界的登记表为空。变更立即生效，并随世界存档保存。
+`villagerTradeOnly` 默认关闭。规则开启后，权限等级 2 或以上的管理员可以执行和补全 `/villagerTradeOnly`，在线玩家的命令列表会随开关刷新。
 
-以村民所在方块格正下方一格的方块 ID 为准。命中后，服务端先用原版逻辑停止已经运行的行为，随后跳过感知、寻路、睡觉和繁殖等 Brain 更新。重力、推挤、交易窗口和成交继续沿用原版。村民离开登记方块后，在下一次 AI 更新恢复完整行为。
+```text
+/carpet villagerTradeOnly true
+/villagerTradeOnly add minecraft:gold_block
+/villagerTradeOnly list
+/villagerTradeOnly remove minecraft:gold_block
+/carpet villagerTradeOnly false
+```
+
+用 `/carpet setDefault villagerTradeOnly true` 设为开服时启用。登记表默认空白，适用于同一存档的所有维度，并随世界保存。关规则后村民恢复完整 AI，重新开启时沿用已登记方块。
+
+服务端按村民所在方块格正下方一格的方块 ID 判断。命中后，先用原版逻辑停止已经运行的行为，随后跳过感知、寻路、睡觉和繁殖等 Brain 更新。已经睡下的村民由原版逻辑自然醒来，醒着时再进入交易模式。重力、推挤、交易窗口和成交继续沿用原版。关规则或离开登记方块后，在下一次 AI 更新恢复完整行为。
 
 成年在职村民每 20 游戏刻按 FGA 26.3 的工作日程和原版每日限额检查补货。正常进入工作时段依赖村民已经记住工作站。补货检查沿用 FGA 的口径，可以在远离工作站时执行。 [FGA 26.3 补货实现](https://github.com/halfkite/Carpet-FGA-Addition/blob/b7449056ab5bf9cc42f130884b91cc10e0fe8055/src/main/java/carpet/fga/VillagerTradeOnlyManager.java#L250-L279)
 
-```text
-/villagerTradeOnly add minecraft:gold_block
-/villagerTradeOnly remove minecraft:gold_block
-/villagerTradeOnly list
-```
+`add` 补全已安装的方块，`remove` 补全已登记的 ID，也可移除此前安装过的模组方块。
 
-`add` 自动补全已安装的方块。`remove` 自动补全已登记的 ID，也可移除此前安装过的模组方块。移除全部条目后，没有方块触发交易模式。
+登记方块应铺在交易区。铁傀儡农场、繁殖机和依赖走动或睡觉的机器应让村民站在名单之外的方块上，以便始终运行原版 AI。

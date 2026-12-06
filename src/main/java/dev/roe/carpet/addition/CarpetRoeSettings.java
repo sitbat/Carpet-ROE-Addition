@@ -29,4 +29,7 @@ public final class CarpetRoeSettings {
 
     @Rule(categories = "ROE", validators = PeekCompatibility.RuleChange.class)
     public static boolean peekCompatibility = false;
+
+    @Rule(categories = {"ROE", "command"})
+    public static boolean villagerTradeOnly = false;
 }

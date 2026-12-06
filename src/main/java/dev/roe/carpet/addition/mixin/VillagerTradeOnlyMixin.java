@@ -32,17 +32,15 @@ abstract class VillagerTradeOnlyMixin {
     private void roe$skipUnneededBrainWork(Brain<LivingEntity> brain, ServerLevel level, LivingEntity entity,
                                           Operation<Void> original) {
         Villager villager = (Villager) entity;
-        if (!roe$isTradeOnly(level, villager)) {
+        // Let a sleeping villager finish naturally. Waking can move it off the bed.
+        if (!roe$isTradeOnly(level, villager) || villager.isSleeping()) {
             roe$releaseTradeOnly();
             original.call(brain, level, entity);
             return;
         }
-        // Let vanilla stop running behaviors once, including navigation and sleep.
+        // Let vanilla stop running behaviors once, including navigation.
         if (brain != roe$stoppedBrain) {
             brain.stopAll(level, entity);
-            if (villager.isSleeping()) {
-                villager.stopSleeping();
-            }
             roe$stoppedBrain = brain;
         }
         roe$skippedBrainThisTick = true;
