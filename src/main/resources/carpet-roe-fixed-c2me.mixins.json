@@ -15,7 +15,8 @@
     "FixedC2mePublicationMixin$Generation",
     "FixedC2mePublicationMixin$Full",
     "FixedC2meSerializableChunkMixin",
-    "InventoryRosterMixin"
+    "InventoryRosterMixin",
+    "FixedIgnyDataManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

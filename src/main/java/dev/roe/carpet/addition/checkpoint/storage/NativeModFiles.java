@@ -35,6 +35,7 @@ public final class NativeModFiles {
         final MinecraftServer server;
         final boolean crystalCarpet;
         final FixedLightweightMods lightweight;
+        volatile Set<Path> archivedDatapacks = Set.of();
         volatile boolean baselineChecked;
         volatile String blocker;
 
@@ -64,6 +65,7 @@ public final class NativeModFiles {
         CarpetWorldFiles.attach(server, session.crystalCarpet);
         GcaAmsOwners.attach(server);
         OrgWorldFiles.attach(server);
+        FixedIgnyWorldFiles.attach(server);
     }
 
     public static void detach(MinecraftServer server) {
@@ -75,6 +77,7 @@ public final class NativeModFiles {
             CarpetWorldFiles.detach(server);
             GcaAmsOwners.detach(server);
             OrgWorldFiles.detach(server);
+            FixedIgnyWorldFiles.detach(server);
             FabricRegistryWorldFile.detach(server);
         }
     }
@@ -92,6 +95,7 @@ public final class NativeModFiles {
                 throw new IOException("An ORG Carpet backup path is a directory");
             }
             var unowned = new TreeSet<Path>();
+            var archivedDatapacks = new HashSet<Path>();
             for (Path file : baseline.filePaths()) {
                 if (isNativeAttachment(file)) {
                     baseline.requireEmptyFabricAttachment(file);
@@ -105,8 +109,12 @@ public final class NativeModFiles {
                     baseline.requireUtf8File(file);
                     continue;
                 }
+                if (FixedDataPackHistory.owns(file)) {
+                    archivedDatapacks.add(file);
+                    continue;
+                }
                 if (!vanillaOrStatic(file) && !CarpetWorldFiles.owns(file) && !GcaAmsOwners.owns(file)
-                        && !OrgWorldFiles.owns(file)) {
+                        && !OrgWorldFiles.owns(file) && !FixedIgnyWorldFiles.owns(file)) {
                     unowned.add(file);
                 }
             }
@@ -116,6 +124,7 @@ public final class NativeModFiles {
                         + " files without reviewed owners: " + String.join(", ", paths);
                 return;
             }
+            session.archivedDatapacks = Set.copyOf(archivedDatapacks);
             session.baselineChecked = true;
         } catch (IOException | RuntimeException error) {
             session.blocker = "The sealed world file ownership could not be checked: " + error.getMessage();
@@ -148,6 +157,7 @@ public final class NativeModFiles {
                     && !(id.equals("xaeroworldmap") && XaeroMapProperties.installed())
                     && !(id.equals("syncmatica") && FixedSyncmatica.supportedJar())
                     && !(id.equals(CRYSTAL_CARPET_ID) && session.crystalCarpet)
+                    && !(id.equals(FixedIgnyWorldFiles.MOD_ID) && FixedIgnyWorldFiles.available())
                     && (external == null || !external.claims(id))) {
                 unknown.add(id);
             }
@@ -190,8 +200,8 @@ public final class NativeModFiles {
         FabricRegistryWorldFile.requireSupported(server);
     }
 
-    public static Overlay capture(MinecraftServer server, Set<UUID> actors, boolean checkpoint, long deadline)
-            throws IOException {
+    public static Overlay capture(MinecraftServer server, Set<UUID> actors, boolean checkpoint,
+                                  FixedIgnyWorldFiles.Prepared igny, long deadline) throws IOException {
         if (!server.isSameThread()) {
             throw new IOException("The mod-file selection must run at the simulation boundary");
         }
@@ -203,6 +213,9 @@ public final class NativeModFiles {
         merge(CarpetWorldFiles.capture(server, session.crystalCarpet, deadline), CarpetWorldFiles::owns, files, missing);
         merge(GcaAmsOwners.capture(server, actors, checkpoint, deadline), GcaAmsOwners::owns, files, missing);
         merge(OrgWorldFiles.capture(server, deadline), OrgWorldFiles::owns, files, missing);
+        if (FixedIgnyWorldFiles.available()) {
+            merge(FixedIgnyWorldFiles.atCut(server, igny), FixedIgnyWorldFiles::owns, files, missing);
+        }
         requireHealthy(server);
         requireTime(deadline, () -> true);
         return new Overlay(files, missing, true);
@@ -211,6 +224,11 @@ public final class NativeModFiles {
     public static void validateLightweightRoots(MinecraftServer server, long deadline, BooleanSupplier eligible)
             throws IOException {
         requireSession(server).lightweight.validateExternalRoots(deadline, eligible);
+    }
+
+    public static void validateArchivedDatapacks(MinecraftServer server, SealedWorldBaseline baseline,
+                                                 long deadline, BooleanSupplier eligible) throws IOException {
+        FixedDataPackHistory.verify(server, baseline, requireSession(server).archivedDatapacks, deadline, eligible);
     }
 
     private static void merge(Overlay overlay, java.util.function.Predicate<Path> owner, Map<Path, byte[]> files,
@@ -283,6 +301,11 @@ public final class NativeModFiles {
 
     private static boolean nativeData(Path path) {
         String name = path.getFileName().toString();
+        if (path.getNameCount() == 3 && path.getName(0).toString().equals("minecraft")
+                && path.getName(1).toString().equals("maps") && name.endsWith(".dat")) {
+            return name.equals("last_id.dat")
+                    || FixedNativeSavedData.isMapEntry("maps/" + name.substring(0, name.length() - ".dat".length()));
+        }
         if (path.getNameCount() == 2 && path.getName(0).toString().equals("minecraft")) {
             return NATIVE_DATA.contains(name) || name.matches("(?:map_\\d+|command_storage_[a-z0-9_.-]+)\\.dat");
         }

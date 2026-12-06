@@ -14,6 +14,9 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.time.DateTimeException;
+import java.time.LocalDateTime;
+import java.time.format.ResolverStyle;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -27,6 +30,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.FileNameDateFormatter;
 import net.minecraft.world.level.storage.LevelResource;
 
 /** Observes the pinned ORG release and detaches its world files before the simulation cut. */
@@ -38,6 +42,10 @@ public final class OrgWorldFiles {
     private static final Pattern CARPET_BACKUP =
             Pattern.compile("backup_(-?(?:0|[1-9][0-9]{0,18}))_carpet\\.conf");
     private static final Path LEGACY = Path.of("carpetorgaddition");
+    private static final Path PLAYER_BACKUPS = Path.of("backups", "playerdata");
+    private static final Pattern PLAYER_BACKUP_FILE = Pattern.compile("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.dat");
+    private static final java.time.format.DateTimeFormatter PLAYER_BACKUP_DATE =
+            FileNameDateFormatter.FORMATTER.withResolverStyle(ResolverStyle.STRICT);
     private static final Set<String> DIRECTORIES = Set.of("", "player_data", "player_data/graveyard", "express",
             "waypoint", "spectator", "backups", "backups/playerdata", "debug", "debug/io");
     private static final Path RULESELF = ROOT.resolve("ruleself.json");
@@ -278,6 +286,14 @@ public final class OrgWorldFiles {
     }
 
     public static synchronized Mutation begin(Path path, String operation) {
+        return begin(path, operation, false);
+    }
+
+    public static synchronized Mutation beginDeletion(Path path) {
+        return begin(path, "delete", true);
+    }
+
+    private static Mutation begin(Path path, String operation, boolean deletion) {
         Session session = current;
         Path absolute = absolute(path);
         if (session == null) {
@@ -295,12 +311,16 @@ public final class OrgWorldFiles {
             fail(session, "ORG modified a world file outside the game thread");
         }
         Path relative = session.world.relativize(absolute);
-        if (relative.getNameCount() > 2 && !isSupportedFile(session.root.relativize(absolute))) {
+        Path local = session.root.relativize(absolute);
+        boolean backupDirectory = deletion && isPlayerBackupDirectory(local)
+                && (Files.isDirectory(absolute, LinkOption.NOFOLLOW_LINKS)
+                || Files.notExists(absolute, LinkOption.NOFOLLOW_LINKS));
+        if (relative.getNameCount() > 2 && !backupDirectory && !isSupportedFile(local)) {
             fail(session, "ORG has an unreviewed world writer: " + relative);
         }
         session.generation++;
         session.writes++;
-        return new Mutation(session, relative, operation);
+        return new Mutation(session, relative, operation, backupDirectory);
     }
 
     public static synchronized Mutation beginParcel(MinecraftServer server, String operation) {
@@ -311,6 +331,13 @@ public final class OrgWorldFiles {
     public static synchronized Mutation beginWorldPath(MinecraftServer server, Path relative, String operation) {
         return current != null && current.server == server
                 ? begin(current.world.resolve(relative), operation) : UNTRACKED;
+    }
+
+    public static synchronized void nativePlayerBackupCopyFailed(Path target) {
+        Path path = absolute(target);
+        if (current != null && path.startsWith(current.root) && isPlayerBackupFile(current.root.relativize(path))) {
+            fail(current, "ORG native player history copy did not complete");
+        }
     }
 
     public static synchronized void nativeReadFailed(Path path) {
@@ -495,9 +522,10 @@ public final class OrgWorldFiles {
             @Override
             public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) throws IOException {
                 reserve();
+                Path relative = session.root.relativize(directory);
                 if (!directory.toRealPath().equals(directory)
-                        || !DIRECTORIES.contains(portable(session.root.relativize(directory)))) {
-                    throw new IOException("unreviewed directory " + session.root.relativize(directory));
+                        || !DIRECTORIES.contains(portable(relative)) && !isPlayerBackupDirectory(relative)) {
+                    throw new IOException("unreviewed directory " + relative);
                 }
                 return FileVisitResult.CONTINUE;
             }
@@ -582,10 +610,42 @@ public final class OrgWorldFiles {
                 || depth == 2 && Set.of("player_data", "waypoint", "spectator").contains(parent)
                         && name.endsWith(".json")
                 || depth == 3 && "player_data".equals(parent) && "graveyard".equals(relative.getName(1).toString())
-                        && name.startsWith("resident_") && name.endsWith(".json");
+                        && name.startsWith("resident_") && name.endsWith(".json")
+                || depth == 4 && OrgRulesCompatibility.verified() && isPlayerBackupFile(relative);
+    }
+
+    private static boolean isPlayerBackupFile(Path relative) {
+        return relative.getNameCount() == 4 && relative.startsWith(PLAYER_BACKUPS)
+                && PLAYER_BACKUP_FILE.matcher(relative.getFileName().toString()).matches()
+                && isPlayerBackupDirectory(relative.getParent());
+    }
+
+    private static boolean isPlayerBackupDirectory(Path relative) {
+        if (relative.getNameCount() != 3 || !relative.startsWith(PLAYER_BACKUPS)) {
+            return false;
+        }
+        String name = relative.getFileName().toString();
+        int separator = name.lastIndexOf('_');
+        if (separator < 0) {
+            return false;
+        }
+        String date = name.substring(0, separator);
+        String version = name.substring(separator + 1);
+        try {
+            int dataVersion = Integer.parseInt(version);
+            var time = LocalDateTime.parse(date, PLAYER_BACKUP_DATE);
+            return dataVersion > 0 && Integer.toString(dataVersion).equals(version)
+                    && PLAYER_BACKUP_DATE.format(time).equals(date);
+        } catch (DateTimeException | NumberFormatException invalid) {
+            return false;
+        }
     }
 
     private static void validate(Path relative, byte[] data) throws IOException {
+        // ORG copies these originals before migrating player data. Preserve even historical or damaged NBT verbatim.
+        if (isPlayerBackupFile(relative)) {
+            return;
+        }
         String name = relative.getFileName().toString();
         try {
             if (name.endsWith(".nbt")) {
@@ -718,15 +778,21 @@ public final class OrgWorldFiles {
         private final Session session;
         private final Path path;
         private final String operation;
+        private final boolean backupDirectory;
         private boolean success;
         private boolean removed;
         private boolean closed;
         private byte[] carpetRewrite;
 
         private Mutation(Session session, Path path, String operation) {
+            this(session, path, operation, false);
+        }
+
+        private Mutation(Session session, Path path, String operation, boolean backupDirectory) {
             this.session = session;
             this.path = path;
             this.operation = operation;
+            this.backupDirectory = backupDirectory;
         }
 
         public void succeeded() {
@@ -738,7 +804,8 @@ public final class OrgWorldFiles {
         public void deleted() {
             if (session != null) {
                 success = true;
-                removed = true;
+                // Archive tombstones address files. Directory expiry removes each owned file first.
+                removed = !backupDirectory;
             }
         }
 

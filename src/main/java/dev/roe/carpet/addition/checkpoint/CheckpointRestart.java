@@ -6,9 +6,11 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.logging.LogUtils;
 import dev.roe.carpet.addition.CarpetRoeSettings;
 import dev.roe.carpet.addition.command.RoeCommandFeedback;
-import dev.roe.carpet.addition.mixin.CheckpointPoiStorageAccess;
+import dev.roe.carpet.addition.checkpoint.storage.CarpetWorldFiles;
+import dev.roe.carpet.addition.checkpoint.storage.FixedFzsdScore;
 import dev.roe.carpet.addition.checkpoint.storage.NativeBackupTransport;
 import dev.roe.carpet.addition.checkpoint.storage.NativeCutDeadline;
+import dev.roe.carpet.addition.mixin.CheckpointPoiStorageAccess;
 import dev.roe.carpet.addition.mixin.RoeCommandSourceAccess;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
 import java.io.BufferedInputStream;
@@ -60,7 +62,9 @@ public final class CheckpointRestart {
     private static final int MCDR_RECEIPT_JSON_LIMIT = 2048;
     private static final int LEGACY_FORMAT = 1;
     private static final int UNBOUND_FORMAT = 2;
-    private static final int FORMAT = 3;
+    private static final int BOUND_FORMAT = 3;
+    private static final int FZSD_SCORE_FORMAT = 4;
+    private static final String FZSD_SCORE_STATE = "fzsd_score";
     private static final long MEBIBYTE = 1024L * 1024;
     private static final long NBT_LIMIT = 64 * MEBIBYTE;
     // Version 1 accounts for a compound, field names and boxed numbers for each scheduled tick.
@@ -76,6 +80,8 @@ public final class CheckpointRestart {
     private OnlineCheckpointStage.Request requestedBackup;
     private NativeBackupTransport nativeBackup;
     private Snapshot saved;
+    private volatile CompoundTag fzsdScoreState;
+    private volatile boolean unreadableRecovery;
     private ListTag fakePlayers;
     private final HashSet<UUID> claimedGcaResidents = new HashSet<>();
     private List<CheckpointLevelState.DimensionRestore> dimensions;
@@ -231,12 +237,23 @@ public final class CheckpointRestart {
         server.tickRateManager().setFrozen(true);
         try {
             job.saved = read(job.file, true);
+            job.fzsdScoreState = job.saved.fzsdScore();
             LOGGER.info("Read restart checkpoint format {} ({} bytes of NBT accounting)",
                     job.saved.format(), job.saved.nbtUsage());
         } catch (IOException | RuntimeException exception) {
+            job.unreadableRecovery = true;
             job.failRecovery("Could not read the restart checkpoint",
                     "无法读取检查点。请检查文件及服务端日志。路径 " + job.file, exception);
         }
+        if (job.fzsdScoreState != null && !CarpetWorldFiles.supportedJar()) {
+            throw new IllegalStateException("This fzsd_score checkpoint requires the verified Carpet 26.3 server JAR");
+        }
+    }
+
+    public static boolean isRestoringFzsdScore(MinecraftServer server) {
+        CheckpointRestart job = current;
+        return job != null && job.server == server && job.recovering
+                && (job.fzsdScoreState != null || job.unreadableRecovery);
     }
 
     public static void afterWorldLoad(MinecraftServer server) {
@@ -657,6 +674,7 @@ public final class CheckpointRestart {
                     ? "当前没有可取消的检查点恢复。" : "No checkpoint recovery is active."));
             return 0;
         }
+        boolean restartFzsd = isRestoringFzsdScore(job.server) && !job.recoveryApplied;
         try {
             if (job.recoveryBatch == null) {
                 Files.deleteIfExists(job.file);
@@ -676,6 +694,15 @@ public final class CheckpointRestart {
                 source.sendFailure(Component.literal(job.failure.chatMessage()));
             }
             return 0;
+        }
+        if (restartFzsd) {
+            try {
+                FixedFzsdScore.resumeNormallyAfterCancel(job.server);
+            } catch (IOException | RuntimeException exception) {
+                LOGGER.error("Checkpoint cancellation resumed the world, but fzsd_score could not start", exception);
+                source.sendFailure(Component.literal("The world resumed, but fzsd_score initialization failed. Check the server log."));
+                return 0;
+            }
         }
         RoeCommandFeedback.success(source, "Discarded the restart checkpoint and resumed the world.",
                 Component.literal("已放弃本次检查点，世界已恢复运行。").withStyle(ChatFormatting.GREEN), true);
@@ -807,6 +834,9 @@ public final class CheckpointRestart {
                         waitingFor.diagnostic());
             }
             return false;
+        }
+        if (fzsdScoreState != null) {
+            FixedFzsdScore.restore(server, fzsdScoreState);
         }
         for (CheckpointLevelState.DimensionRestore job : dimensions) {
             job.restore();
@@ -948,22 +978,27 @@ public final class CheckpointRestart {
         CheckpointSaveBatch.verifySaved(server, batch);
     }
 
-    private CompoundTag captureSnapshot(UUID batch) {
+    private CompoundTag captureSnapshot(UUID batch) throws IOException {
         return captureSnapshot(batch, Long.MAX_VALUE);
     }
 
-    private CompoundTag captureSnapshot(UUID batch, long deadline) {
+    private CompoundTag captureSnapshot(UUID batch, long deadline) throws IOException {
         return captureSnapshot(batch, deadline, false);
     }
 
-    private CompoundTag captureSnapshot(UUID batch, long deadline, boolean nativeFiles) {
+    private CompoundTag captureSnapshot(UUID batch, long deadline, boolean nativeFiles) throws IOException {
         Runnable checkActors = () -> NativeCutDeadline.require(deadline, "checkpoint actors");
         Runnable checkLevels = () -> NativeCutDeadline.require(deadline, "checkpoint level state");
         checkActors.run();
         ListTag actors = nativeFiles ? FakePlayerCheckpoint.captureNative(server, checkActors)
                 : FakePlayerCheckpoint.capture(server, checkActors);
         CompoundTag snapshot = new CompoundTag();
-        snapshot.putInt("format", FORMAT);
+        if (nativeFiles && FixedFzsdScore.isLoaded(server)) {
+            snapshot.putInt("format", FZSD_SCORE_FORMAT);
+            snapshot.put(FZSD_SCORE_STATE, FixedFzsdScore.capture(server, deadline));
+        } else {
+            snapshot.putInt("format", BOUND_FORMAT);
+        }
         snapshot.putString(CheckpointSaveBatch.MARKER_TAG, batch.toString());
         checkLevels.run();
         snapshot.put("levels", CheckpointLevelState.capture(server, NBT_LIMIT, checkLevels));
@@ -1062,7 +1097,8 @@ public final class CheckpointRestart {
             }
         }
         int format = root.get("format") instanceof IntTag version ? version.value() : -1;
-        if (format != FORMAT && !(allowLegacy && (format == LEGACY_FORMAT || format == UNBOUND_FORMAT))) {
+        if (format != BOUND_FORMAT && format != FZSD_SCORE_FORMAT
+                && !(allowLegacy && (format == LEGACY_FORMAT || format == UNBOUND_FORMAT))) {
             throw new IOException("Unsupported restart checkpoint format " + format);
         }
         if (format != LEGACY_FORMAT && budget.getUsage() > NBT_LIMIT) {
@@ -1073,8 +1109,16 @@ public final class CheckpointRestart {
         if (levels.isEmpty()) {
             throw new IOException("Missing restart checkpoint dimensions");
         }
-        UUID batch = format == FORMAT ? CheckpointSaveBatch.readMarkerBatch(root) : null;
-        return new Snapshot(format, batch, levels, actors, budget.getUsage());
+        CompoundTag fzsdScore = null;
+        if (format == FZSD_SCORE_FORMAT) {
+            fzsdScore = root.getCompound(FZSD_SCORE_STATE)
+                    .orElseThrow(() -> new IOException("Missing fzsd_score checkpoint state"));
+            FixedFzsdScore.validate(fzsdScore);
+        } else if (root.contains(FZSD_SCORE_STATE)) {
+            throw new IOException("fzsd_score state requires the corresponding restart checkpoint format");
+        }
+        UUID batch = format >= BOUND_FORMAT ? CheckpointSaveBatch.readMarkerBatch(root) : null;
+        return new Snapshot(format, batch, levels, actors, fzsdScore, budget.getUsage());
     }
 
     private void releaseSimulation() {
@@ -1082,6 +1126,8 @@ public final class CheckpointRestart {
         waitingFor = null;
         saved = null;
         fakePlayers = null;
+        fzsdScoreState = null;
+        unreadableRecovery = false;
         dimensions = null;
         recoveryBatch = null;
         recoveryApplied = false;
@@ -1107,5 +1153,6 @@ public final class CheckpointRestart {
         }
     }
 
-    private record Snapshot(int format, UUID saveBatch, ListTag levels, ListTag fakePlayers, long nbtUsage) {}
+    private record Snapshot(int format, UUID saveBatch, ListTag levels, ListTag fakePlayers, CompoundTag fzsdScore,
+                            long nbtUsage) {}
 }

@@ -189,7 +189,8 @@ public final class CarpetWorldFiles {
             return false;
         }
         if (session.scripts.containsKey(worldRelative) || session.deleted.contains(worldRelative)
-                || session.settingsPaths.contains(worldRelative)) {
+                || session.settingsPaths.contains(worldRelative)
+                || worldRelative.equals(FixedFzsdScore.TEAM_CACHE) && isPinnedFzsdSource(session)) {
             return true;
         }
         if (worldRelative.getNameCount() != 1 || !worldRelative.toString().endsWith(".conf")) {
@@ -210,7 +211,7 @@ public final class CarpetWorldFiles {
         requireDeadline(deadline);
         requireHealthy(server);
         var settings = selectSettings(session, crystalCarpet, deadline);
-        requireQuiescentScarpet(session, settings);
+        requireSupportedScarpet(session, settings);
         requireDeadline(deadline);
     }
 
@@ -219,9 +220,13 @@ public final class CarpetWorldFiles {
         var session = session(server);
         requireHealthy(server);
         var settings = selectSettings(session, crystalCarpet, deadline);
-        requireQuiescentScarpet(session, settings);
+        boolean fzsdScore = requireSupportedScarpet(session, settings);
         var files = new HashMap<>(session.scripts);
         var absent = new HashSet<>(session.deleted);
+        if (fzsdScore) {
+            files.put(FixedFzsdScore.TEAM_CACHE, FixedFzsdScore.teamCacheJson(server, deadline));
+            absent.remove(FixedFzsdScore.TEAM_CACHE);
+        }
         for (var entry : settings.entrySet()) {
             requireDeadline(deadline);
             byte[] bytes = entry.getValue().bytes();
@@ -369,11 +374,10 @@ public final class CarpetWorldFiles {
         return "Crystal Carpet Addition rule has no restart owner and was enabled: " + name;
     }
 
-    private static void requireQuiescentScarpet(Session session, Map<Path, ConfigVersion> settings) throws IOException {
+    private static boolean requireSupportedScarpet(Session session, Map<Path, ConfigVersion> settings) throws IOException {
         var script = CarpetServer.scriptServer;
         if (script == null || script.server != session.server || script.globalHost == null || script.events == null
-                || script.stopAll || script.tickDepth != 0 || !script.modules.isEmpty()
-                || !script.events.scheduledCalls.isEmpty() || !script.events.customEvents.isEmpty()
+                || script.stopAll || script.tickDepth != 0 || !script.events.customEvents.isEmpty()
                 || script.globalHost.taskCount() != 0 || !script.globalHost.getUserList().isEmpty()) {
             throw new IOException("Scarpet VM still has active apps, tasks, or events without a restart owner");
         }
@@ -387,6 +391,22 @@ public final class CarpetWorldFiles {
                 throw new IOException("Scarpet global host retains interactive functions, variables, or imports");
             }
         }
+        if (!script.modules.isEmpty()) {
+            var fzsd = script.modules.get("fzsd_score");
+            if (script.modules.size() != 1 || fzsd == null || session.topLevelApps != 1
+                    || !isPinnedFzsdSource(session) || !FixedFzsdScore.isPinnedHost(fzsd)) {
+                throw new IOException("Only the pinned fzsd_score Scarpet app has a verified restart owner");
+            }
+            var autoload = CarpetServer.settingsManager.getCarpetRule("scriptsAutoload");
+            if (autoload == null || autoload.type() != Boolean.class || !CarpetSettings.scriptsAutoload
+                    || !settings.get(CARPET_CONF).booleanRule(autoload, true)) {
+                throw new IOException("The pinned fzsd_score app must load automatically after recovery");
+            }
+            return true;
+        }
+        if (!script.events.scheduledCalls.isEmpty()) {
+            throw new IOException("Scarpet still has scheduled calls without a restart owner");
+        }
         if (!CarpetEventServer.Event.getAllEvents(script, event -> !event.handler.inspectCurrentCalls().isEmpty()).isEmpty()) {
             throw new IOException("Scarpet still has registered event callbacks");
         }
@@ -394,6 +414,20 @@ public final class CarpetWorldFiles {
                 && (CarpetSettings.scriptsAutoload
                     || !"false".equals(settings.get(CARPET_CONF).rules.get("scriptsAutoload")))) {
             throw new IOException("A staged Scarpet app would autoload and create unrestored runtime state");
+        }
+        return false;
+    }
+
+    private static boolean isPinnedFzsdSource(Session session) {
+        byte[] bytes = session.scripts.get(FixedFzsdScore.SCRIPT);
+        if (bytes == null) {
+            return false;
+        }
+        try {
+            return FixedFzsdScore.SOURCE_SHA256.equals(
+                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)));
+        } catch (NoSuchAlgorithmException failure) {
+            throw new IllegalStateException(failure);
         }
     }
 
@@ -537,10 +571,18 @@ public final class CarpetWorldFiles {
         private byte[] readPlain(Path path) throws IOException {
             Path absolute = path.toAbsolutePath().normalize();
             Path parent = absolute.getParent();
-            if (parent == null || !parent.toRealPath().equals(parent)) {
+            boolean absent = Files.notExists(absolute, LinkOption.NOFOLLOW_LINKS);
+            if (absent) {
+                // Native delete_file can legitimately run before the app creates its data directory.
+                while (parent != null && Files.notExists(parent, LinkOption.NOFOLLOW_LINKS)) {
+                    parent = parent.getParent();
+                }
+            }
+            if (parent == null || !Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS)
+                    || !parent.toRealPath().equals(parent)) {
                 throw new IOException("Scarpet path has an unverified parent");
             }
-            if (Files.notExists(absolute, LinkOption.NOFOLLOW_LINKS)) {
+            if (absent) {
                 return null;
             }
             if (!Files.isRegularFile(absolute, LinkOption.NOFOLLOW_LINKS) || Files.size(absolute) > MAX_FILE_BYTES) {

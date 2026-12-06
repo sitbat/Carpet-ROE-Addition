@@ -258,7 +258,8 @@ public final class NativeBackupTransport implements AutoCloseable {
                     timing.auxiliary(), timing.entitiesAndPoi());
         } catch (Exception failure) {
             releaseLater(lease, captured);
-            if (failure instanceof FixedC2meActiveTerrain.TransitionInProgress
+            if ((failure instanceof FixedC2meActiveTerrain.TransitionInProgress
+                    || failure instanceof FixedFzsdScore.PendingCallbacks)
                     && System.nanoTime() - request.submitted < TRANSITION_GRACE_NANOS) {
                 request.started = false;
                 return;

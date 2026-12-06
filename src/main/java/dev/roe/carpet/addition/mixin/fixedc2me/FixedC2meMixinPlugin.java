@@ -1,6 +1,7 @@
 package dev.roe.carpet.addition.mixin.fixedc2me;
 
 import dev.roe.carpet.addition.checkpoint.storage.FixedC2meDistribution;
+import dev.roe.carpet.addition.checkpoint.storage.FixedIgnyWorldFiles;
 import dev.roe.carpet.addition.checkpoint.storage.inventory.InventoryRosterCompatibility;
 import java.util.List;
 import java.util.Set;
@@ -16,6 +17,10 @@ public final class FixedC2meMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.endsWith(".InventoryRosterMixin")) {
             return FixedC2meDistribution.enabled() && InventoryRosterCompatibility.supported();
+        }
+        if (mixinClassName.endsWith(".FixedIgnyDataManagerMixin")) {
+            return FixedC2meDistribution.nativeBackupRequested() && FixedC2meDistribution.enabled()
+                    && FixedIgnyWorldFiles.available();
         }
         return FixedC2meDistribution.enabled();
     }

@@ -6,6 +6,7 @@ import dev.roe.carpet.addition.checkpoint.storage.FixedC2meDistribution;
 import dev.roe.carpet.addition.checkpoint.storage.FixedC2meNativeCut;
 import dev.roe.carpet.addition.checkpoint.storage.FixedCheckpointAux;
 import dev.roe.carpet.addition.checkpoint.storage.FixedExternalModSources;
+import dev.roe.carpet.addition.checkpoint.storage.FixedIgnyWorldFiles;
 import dev.roe.carpet.addition.checkpoint.storage.FixedReplayWorldScope;
 import dev.roe.carpet.addition.checkpoint.storage.FixedSyncmatica;
 import dev.roe.carpet.addition.checkpoint.storage.NativeBackupManifest;
@@ -67,6 +68,7 @@ final class NativeBackupHost {
         private FixedSyncmatica.Prepared syncmatica;
         private FixedReplayWorldScope.Prepared replay;
         private FixedExternalModSources.Prepared externalProof;
+        private FixedIgnyWorldFiles.Prepared igny;
 
         private Lease(MinecraftServer server, NativeBackupTransport.Mode mode, FixedC2meBaseline.Lease source,
                       boolean installedXaero, boolean installedSyncmatica, FixedExternalModSources.Plan externalMods) {
@@ -86,7 +88,8 @@ final class NativeBackupHost {
 
         @Override
         public boolean needsPreparation() {
-            return installedXaero || installedSyncmatica || installedReplay || externalMods.needsPreparation();
+            return installedXaero || installedSyncmatica || installedReplay
+                    || externalMods.needsPreparation() || FixedIgnyWorldFiles.available();
         }
 
         @Override
@@ -105,6 +108,9 @@ final class NativeBackupHost {
             }
             if (installedReplay) {
                 replay = FixedReplayWorldScope.prepare(server, deadline, eligible);
+            }
+            if (FixedIgnyWorldFiles.available()) {
+                igny = FixedIgnyWorldFiles.prepare(server, deadline, eligible);
             }
         }
 
@@ -129,8 +135,16 @@ final class NativeBackupHost {
             }
             var inputs = CheckpointRestart.captureNativeBackup(server, batch, deadline);
             long checkpointNanos = System.nanoTime() - started;
-            var mods = NativeModFiles.capture(server, inputs.checkpointActors(), batch != null, deadline);
+            var mods = NativeModFiles.capture(server, inputs.checkpointActors(), batch != null, igny, deadline);
             var selected = FixedC2meNativeCut.select(server, batch, inputs.checkpointActors(), chunkEpoch, deadline);
+            if (igny != null) {
+                try {
+                    FixedIgnyWorldFiles.requireCurrent(server, igny);
+                } catch (IOException failure) {
+                    selected.close();
+                    throw failure;
+                }
+            }
             return new NativeBackupTransport.Captured(selected, (world, archiveDeadline, eligible) -> {
                 mods.apply(world, archiveDeadline, eligible);
                 if (mapProperties != null) {
@@ -148,6 +162,7 @@ final class NativeBackupHost {
         @Override
         public void validateBeforePublish(long deadline, BooleanSupplier eligible) throws IOException {
             NativeModFiles.validateLightweightRoots(server, deadline, eligible);
+            NativeModFiles.validateArchivedDatapacks(server, baseline(), deadline, eligible);
             if (externalProof != null) {
                 externalProof.validateBeforePublish(deadline, eligible);
             }

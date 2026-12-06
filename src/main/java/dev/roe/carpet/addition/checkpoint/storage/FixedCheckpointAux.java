@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,7 +19,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -28,17 +31,25 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.PlayerAdvancements;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.SavedDataStorage;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.scores.ScoreboardSaveData;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** The Minecraft 26.3 owners of level.dat, SavedData, and player files. */
 public final class FixedCheckpointAux {
+    private static final Logger LOGGER = LoggerFactory.getLogger("Carpet ROE SavedData");
+    private static final String SAVED_DATA_THREAD_FAILURE = "auxiliary SavedData access outside simulation thread";
+    private static final int MAX_DIAGNOSTIC_FRAMES = 24;
     private static final boolean ENABLED = Boolean.getBoolean("carpet.roe.checkpoint.fixedC2meAux");
     private static final long MAX_FILE_BYTES = 1L << 20;
     private static final long MAX_CAPTURE_BYTES = 16L << 20;
@@ -54,6 +65,7 @@ public final class FixedCheckpointAux {
     private final boolean customNameAvailable;
     private final boolean inventoryRosterAvailable;
     private final Map<Path, Payload> playerFiles = new HashMap<>();
+    private final AtomicBoolean savedDataThreadViolation = new AtomicBoolean();
     private long journalRetainedBytes;
     private long journalNbtBytes;
     private volatile String blocker;
@@ -71,6 +83,69 @@ public final class FixedCheckpointAux {
         Map<SavedDataType<?>, Optional<SavedData>> roe$fixedDataCache();
 
         boolean roe$fixedReadFailed();
+
+        WorldBorder roe$worldgenSpawnBorder();
+
+        void roe$trackWorldgenSpawnBorder(WorldBorder border);
+    }
+
+    public interface SpawnBorderAccess {
+        WorldBorder roe$spawnBoundsView();
+
+        void roe$trackSpawnBounds(FixedCheckpointAux aux);
+    }
+
+    public static FixedCheckpointAux forServer(MinecraftServer server) {
+        var aux = active;
+        return aux != null && aux.server == server ? aux : null;
+    }
+
+    public static WorldBorder worldgenSpawnBorder(LevelReader reader) {
+        if (!(reader instanceof WorldGenRegion region)) {
+            return null;
+        }
+        var level = region.getLevel();
+        var server = level.getServer();
+        if (forServer(server) == null || server.isSameThread()) {
+            return null;
+        }
+        return ((StorageAccess) level.getDataStorage()).roe$worldgenSpawnBorder();
+    }
+
+    /** This view is passed only to the native spawn-position bounds tests. */
+    public static final class SpawnBorderView extends WorldBorder {
+        private final FixedCheckpointAux owner;
+        private volatile SpawnBounds bounds;
+
+        public SpawnBorderView(FixedCheckpointAux owner, WorldBorder border) {
+            this.owner = owner;
+            publish(border);
+        }
+
+        public void publish(WorldBorder border) {
+            if (!owner.server.isSameThread()) {
+                owner.recordSavedDataThreadViolation(WorldBorder.TYPE, "update world border");
+                return;
+            }
+            double minX = border.getMinX();
+            double minZ = border.getMinZ();
+            double maxX = border.getMaxX();
+            double maxZ = border.getMaxZ();
+            var previous = bounds;
+            if (previous == null || previous.minX != minX || previous.minZ != minZ
+                    || previous.maxX != maxX || previous.maxZ != maxZ) {
+                bounds = new SpawnBounds(minX, minZ, maxX, maxZ);
+            }
+        }
+
+        @Override
+        public boolean isWithinBounds(BlockPos position) {
+            var current = bounds;
+            return position.getX() >= current.minX && position.getX() < current.maxX
+                    && position.getZ() >= current.minZ && position.getZ() < current.maxZ;
+        }
+
+        private record SpawnBounds(double minX, double minZ, double maxX, double maxZ) {}
     }
 
     public interface PlayerFilesAccess {
@@ -138,11 +213,24 @@ public final class FixedCheckpointAux {
                 && FixedCustomNameData.available();
     }
 
-    public static void verifySavedDataThread(Path path) {
+    public static void verifySavedDataThread(Path path, SavedDataType<?> type, String operation) {
         var aux = active;
         if (aux != null && !aux.server.isSameThread() && absolute(path).startsWith(aux.root)) {
-            aux.blocker = "auxiliary SavedData access outside simulation thread";
+            aux.recordSavedDataThreadViolation(type, operation);
         }
+    }
+
+    private void recordSavedDataThreadViolation(SavedDataType<?> type, String operation) {
+        if (!savedDataThreadViolation.compareAndSet(false, true)) {
+            return;
+        }
+        var trace = new IllegalStateException(SAVED_DATA_THREAD_FAILURE);
+        StackTraceElement[] frames = trace.getStackTrace();
+        if (frames.length > MAX_DIAGNOSTIC_FRAMES) {
+            trace.setStackTrace(Arrays.copyOf(frames, MAX_DIAGNOSTIC_FRAMES));
+        }
+        LOGGER.warn("ROE SavedData thread violation: operation={} type={} thread={}",
+                operation, type.id(), Thread.currentThread().getName(), trace);
     }
 
     public static void failed(Path path, String source) {
@@ -176,7 +264,7 @@ public final class FixedCheckpointAux {
     }
 
     private boolean canRecord(Path path) {
-        if (!absolute(path).startsWith(root) || blocker != null) {
+        if (!absolute(path).startsWith(root) || blocker != null || savedDataThreadViolation.get()) {
             return false;
         }
         if (!server.isSameThread()) {
@@ -283,6 +371,9 @@ public final class FixedCheckpointAux {
     }
 
     private void requireUnblocked() throws IOException {
+        if (savedDataThreadViolation.get()) {
+            throw new IOException(SAVED_DATA_THREAD_FAILURE);
+        }
         if (blocker != null) {
             throw new IOException(blocker);
         }

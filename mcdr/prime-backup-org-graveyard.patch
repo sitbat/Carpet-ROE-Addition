@@ -1,0 +1,538 @@
+diff --git a/ROE-FORK.md b/ROE-FORK.md
+--- a/ROE-FORK.md
++++ b/ROE-FORK.md
+@@ -6,6 +6,10 @@
+ 
+ The `roe.3` changes give stored managed points persistent numeric IDs across the MCDReforged command interface. Managed and native points share the primary database's ID sequence, including native temporary backups created before restore. Previous managed aliases remain valid for commands that support managed points. Detached groups still use their own native IDs in the Prime Backup CLI, with the original instance's number recorded in each managed backup's group tag.
+ 
++## ORG resident recovery files
++
++Starting with `1.14.0+roe.3.nonblocking.6`, ordinary online MCDReforged backups stage the world-local ORG resident graveyard. A backup uses that directory only after matching two enumerations and file digests. Staging retries up to three times within the same backup task. If the directory does not stabilize, the task fails before publishing a new point.
++
+ ## Interrupted directory restore
+ 
+ Starting with `1.14.0+roe.3.nonblocking.4`, Prime Backup preserves its directory restore workspace when it cannot put the original files back. A later restore refuses to proceed while that workspace remains. The error gives the exact path, usually `.prime_backup.export_temp_restore` inside the Minecraft game directory. Older packages may have left a `.prime_backup.export_temp_*` workspace in the destination or the group's `temp` directory.
+diff --git a/mcdreforged.plugin.json b/mcdreforged.plugin.json
+--- a/mcdreforged.plugin.json
++++ b/mcdreforged.plugin.json
+@@ -1,6 +1,6 @@
+ {
+     "id": "prime_backup",
+-    "version": "1.14.0+roe.3.nonblocking.5",
++    "version": "1.14.0+roe.3.nonblocking.6",
+     "name": "Prime Backup",
+     "description": {
+         "en_us": "A powerful backup plugin for MCDR, an advanced backup solution for your Minecraft world",
+diff --git a/prime_backup/action/create_backup_action.py b/prime_backup/action/create_backup_action.py
+--- a/prime_backup/action/create_backup_action.py
++++ b/prime_backup/action/create_backup_action.py
+@@ -1,3 +1,4 @@
++import contextlib
+ import dataclasses
+ import functools
+ import logging
+@@ -19,6 +20,7 @@
+ from prime_backup.action.helpers.blob_recorder import BlobRecorder
+ from prime_backup.action.helpers.create_backup_utils import CreateBackupTimeCostKey, SourceFileNotFoundWrapper
+ from prime_backup.action.helpers.fileset_allocator import FilesetAllocateArgs
++from prime_backup.action.helpers.org_graveyard import GraveyardSnapshotError, is_org_graveyard, pin_org_graveyard
+ from prime_backup.action.helpers.pack_writer import PackWriter
+ from prime_backup.db import schema
+ from prime_backup.db.access import DbAccess
+@@ -75,7 +77,7 @@
+ class CreateBackupAction(Action[BackupInfo]):
+ 	def __init__(
+ 			self, creator: Operator, comment: str, *, tags: Optional[BackupTags] = None, source_path: Optional[Path] = None,
+-			fileset_allocate_args: Optional[FilesetAllocateArgs] = None,
++			fileset_allocate_args: Optional[FilesetAllocateArgs] = None, stabilize_org_graveyard: bool = False,
+ 	):
+ 		super().__init__()
+ 		if tags is None:
+@@ -88,12 +90,40 @@
+ 
+ 		self.__run_called = False
+ 		self.__source_path: Path = source_path or self.config.source_path
++		self.__stabilize_org_graveyard = stabilize_org_graveyard
++		self.__graveyard_stages = contextlib.ExitStack()
++		self.__pinned_graveyard_files: Dict[Path, Tuple[Path, os.stat_result]] = {}
++		self.__pinned_graveyard_children: Dict[Path, List[str]] = {}
+ 		self.__time_costs: TimeCostStats[CreateBackupTimeCostKey] = TimeCostStats()
+ 		self.__pre_calc_result = _PreCalculationResult()
+ 		self.__new_blob_storage_delta = BlobDeltaSummary.zero()
+ 
+ 	def __file_path_to_db_path(self, path: Path) -> str:
+-		return path.relative_to(self.__source_path).as_posix()
++		return self.__relative_source_path(path).as_posix()
++
++	def __relative_source_path(self, path: Path) -> Path:
++		if (pinned := self.__pinned_graveyard_files.get(path)) is not None:
++			return pinned[0]
++		return path.relative_to(self.__source_path)
++
++	def __pin_graveyard(self, original: Path, relative: Path) -> Path:
++		temp_root = self.__temp_path.resolve()
++		source_root = self.__source_path.resolve()
++		if original.resolve() != source_root / relative:
++			raise GraveyardSnapshotError(f'ORG graveyard staging must start at a physical world path: {original}')
++		if temp_root.is_relative_to(source_root):
++			parts = temp_root.relative_to(source_root).parts
++			if not parts or self.config.backup.targets_spec.match_file(parts[0]):
++				raise GraveyardSnapshotError('ORG graveyard staging directory overlaps a backup target')
++		snapshot = self.__graveyard_stages.enter_context(pin_org_graveyard(original, temp_root, self.is_interrupted, self.logger))
++		self.__pinned_graveyard_files.update({
++			snapshot.path / name: (relative / name, entry.info) for name, entry in snapshot.entries.items()
++		})
++		for name in snapshot.entries:
++			if name.parts:
++				parent = snapshot.path / name.parent
++				self.__pinned_graveyard_children.setdefault(parent, []).append(name.name)
++		return snapshot.path
+ 
+ 	def __scan_files(self) -> _ScanResult:
+ 		ignore_or_retained_patterns = self.config.backup.ignore_or_retained_patterns_spec
+@@ -103,7 +133,7 @@
+ 
+ 		def scan(full_path: Path, is_root_target: bool):
+ 			try:
+-				rel_path = full_path.relative_to(self.__source_path)
++				rel_path = self.__relative_source_path(full_path)
+ 			except ValueError:
+ 				self.logger.warning("Skipping backup path {!r} cuz it's not inside the source path {!r}".format(str(full_path), str(self.__source_path)))
+ 				return
+@@ -118,9 +148,13 @@
+ 				return
+ 			visited_path.add(full_path)
+ 
++			if self.__stabilize_org_graveyard and full_path not in self.__pinned_graveyard_files and is_org_graveyard(rel_path):
++				full_path = self.__pin_graveyard(full_path, rel_path)
+ 			try:
+ 				st = full_path.lstat()
+-			except FileNotFoundError:
++			except FileNotFoundError as error:
++				if full_path in self.__pinned_graveyard_files:
++					raise GraveyardSnapshotError(f'ORG graveyard staging path vanished: {full_path}') from error
+ 				if is_root_target:
+ 					self.logger.warning('Backup target {!r} does not exist, skipped. full_path: {!r}'.format(str(rel_path), str(full_path)))
+ 				return
+@@ -131,7 +165,11 @@
+ 				result.root_targets.append(rel_path.as_posix())
+ 
+ 			if entry.is_dir():
+-				for child in os.listdir(full_path):
++				children = (
++					self.__pinned_graveyard_children.get(full_path, [])
++					if full_path in self.__pinned_graveyard_files else os.listdir(full_path)
++				)
++				for child in children:
+ 					scan(full_path / child, False)
+ 			elif is_root_target and entry.is_symlink() and self.config.backup.follow_target_symlink:
+ 				symlink_target = full_path.readlink()
+@@ -185,6 +223,8 @@
+ 		stat_unchanged_files.clear()
+ 		for file_entry in scan_result.all_files:
+ 			if file_entry.is_file():
++				if file_entry.path in self.__pinned_graveyard_files:
++					continue
+ 				db_path = self.__file_path_to_db_path(file_entry.path)
+ 				previous_file = self.__pre_calc_result.previous_backup_files.get(db_path)
+ 				if previous_file is None or not stat.S_ISREG(previous_file.mode):
+@@ -218,7 +258,7 @@
+ 		for file_entry in scan_result.all_files:
+ 			if not file_entry.is_file():
+ 				continue
+-			rel_path = file_entry.path.relative_to(self.__source_path)
++			rel_path = self.__relative_source_path(file_entry.path)
+ 			if not mutating_patterns_spec.match_file(rel_path) and ChunkMethod.get_for_file(rel_path, file_entry.stat.st_size) is not None:
+ 				return True
+ 		return False
+@@ -237,7 +277,7 @@
+ 			if not file_entry.is_file() or file_entry.path in self.__pre_calc_result.reused_files:
+ 				continue
+ 
+-			rel_path = file_entry.path.relative_to(self.__source_path)
++			rel_path = self.__relative_source_path(file_entry.path)
+ 			if ChunkMethod.get_for_file(rel_path, file_entry.stat.st_size) != ChunkMethod.fixed_auto:
+ 				continue
+ 
+@@ -287,7 +327,7 @@
+ 			for file_entry in scan_result.all_files
+ 			if file_entry.is_file()
+ 			and file_entry.path not in self.__pre_calc_result.reused_files
+-			and not mutating_patterns_spec.match_file(file_entry.path.relative_to(self.__source_path))
++			and not mutating_patterns_spec.match_file(self.__relative_source_path(file_entry.path))
+ 		]
+ 
+ 		all_sizes: Set[int] = {file_entry.stat.st_size for file_entry in file_entries_to_hash}
+@@ -304,7 +344,7 @@
+ 						fut: 'Future[Optional[BlobPrecalculateResult]]' = pool.submit(
+ 							self._pre_calculate_hash_worker,
+ 							path=path,
+-							rel_path=path.relative_to(self.__source_path),
++							rel_path=self.__relative_source_path(path),
+ 							path_size=file_entry.stat.st_size,
+ 							previous_chunks=self.__pre_calc_result.previous_file_chunks.get(path),
+ 							calc_chunk_policy=CalcChunkPolicy.FALSE if path in self.__pre_calc_result.stat_unchanged_files else CalcChunkPolicy.AUTO,
+@@ -350,7 +390,12 @@
+ 		blob: Optional[schema.Blob] = None
+ 		content: Optional[bytes] = None
+ 		if stat.S_ISREG(st.st_mode):
+-			goc_result = yield from blob_allocator.get_or_create_blob(path, st)
++			try:
++				goc_result = yield from blob_allocator.get_or_create_blob(path, st)
++			except FileNotFoundError as error:
++				if path in self.__pinned_graveyard_files:
++					raise GraveyardSnapshotError(f'ORG graveyard staging file vanished: {path}') from error
++				raise
+ 			blob = goc_result.blob
+ 			st = goc_result.st
+ 			# notes: st.st_size might be incorrect, use blob.raw_size instead if needed
+@@ -362,6 +407,8 @@
+ 		else:
+ 			raise UnsupportedFileFormat(st.st_mode)
+ 
++		if (pinned := self.__pinned_graveyard_files.get(path)) is not None:
++			st = pinned[1]
+ 		return session.create_file(
+ 			path=self.__file_path_to_db_path(path),
+ 			role=FileRole.unknown.value,
+@@ -408,6 +455,7 @@
+ 			time_costs=self.__time_costs,
+ 			blob_recorder=blob_recorder,
+ 			source_path=self.__source_path,
++			relative_source_path=self.__relative_source_path,
+ 			temp_path=self.__temp_path,
+ 			file_lookup=FileLookup(),
+ 			pack_writer=pack_writer,
+@@ -482,7 +530,7 @@
+ 		blob_recorder: Optional[BlobRecorder] = None
+ 		try:
+ 			session_context = DbAccess.open_session()
+-			with session_context as session:
++			with self.__graveyard_stages, session_context as session:
+ 				pack_writer = PackWriter(session)
+ 				blob_recorder = BlobRecorder(pack_writer)
+ 				info = self.__create_backup(session_context, session, pack_writer, blob_recorder)
+diff --git a/prime_backup/action/helpers/blob_allocator.py b/prime_backup/action/helpers/blob_allocator.py
+--- a/prime_backup/action/helpers/blob_allocator.py
++++ b/prime_backup/action/helpers/blob_allocator.py
+@@ -156,6 +156,7 @@
+ 			temp_path: Path,
+ 			file_lookup: BlobCreateFileLookup,
+ 			pack_writer: 'PackWriter',
++			relative_source_path: Optional[Callable[[Path], Path]] = None,
+ 	):
+ 		from prime_backup import logger
+ 		from prime_backup.config.config import Config
+@@ -165,6 +166,7 @@
+ 		self.session = session
+ 		self.__time_costs = time_costs
+ 		self.__source_path = source_path
++		self.__relative_source_path = relative_source_path or (lambda path: path.relative_to(source_path))
+ 		self.__blob_by_size_cache: Dict[int, bool] = {}
+ 		self.__blob_by_hash_cache: Dict[str, schema.Blob] = {}
+ 		self.__batch_lookup_manager = BatchLookupManager(session, self.__blob_by_size_cache, self.__blob_by_hash_cache, time_costs)
+@@ -183,7 +185,7 @@
+ 	def __should_skip_missing_source_file(self, src_file_path: Path) -> bool:
+ 		if self.config.backup.creation_skip_missing_file:
+ 			try:
+-				rel_path = src_file_path.relative_to(self.__source_path)
++				rel_path = self.__relative_source_path(src_file_path)
+ 			except ValueError:
+ 				self.logger.error("Path {!r} is not inside the source path {!r}".format(str(src_file_path), str(self.__source_path)))
+ 			else:
+@@ -192,7 +194,7 @@
+ 
+ 	def __get_chunk_method(self, file_path: Path, file_size: int) -> Optional[ChunkMethod]:
+ 		try:
+-			rel_path = file_path.relative_to(self.__source_path)
++			rel_path = self.__relative_source_path(file_path)
+ 		except ValueError:
+ 			self.logger.error("Path {!r} is not inside the source path {!r}".format(str(file_path), str(self.__source_path)))
+ 			return None
+@@ -201,7 +203,7 @@
+ 
+ 	def __is_mutating_file(self, file_path: Path) -> bool:
+ 		try:
+-			rel_path = file_path.relative_to(self.__source_path)
++			rel_path = self.__relative_source_path(file_path)
+ 		except ValueError:
+ 			self.logger.error("Path {!r} is not inside the source path {!r}".format(str(file_path), str(self.__source_path)))
+ 			return False
+diff --git a/prime_backup/mcdr/task/backup/create_backup_task.py b/prime_backup/mcdr/task/backup/create_backup_task.py
+--- a/prime_backup/mcdr/task/backup/create_backup_task.py
++++ b/prime_backup/mcdr/task/backup/create_backup_task.py
+@@ -87,8 +87,10 @@
+ 				self.broadcast(self.tr('abort.unloaded').set_color(RColor.red))
+ 				return None
+ 
+-			action = CreateBackupAction(self.operator, self.comment, tags=self.backup_tags)
+-			backup = action.run()
++			action = CreateBackupAction(
++				self.operator, self.comment, tags=self.backup_tags, stabilize_org_graveyard=self.server.is_server_running(),
++			)
++			backup = self.run_action(action)
+ 			bds = action.get_new_blob_storage_delta()
+ 			cost_create = timer.get_elapsed()
+ 			cost_total = cost_save_wait + cost_create
+diff --git a/prime_backup/action/helpers/org_graveyard.py b/prime_backup/action/helpers/org_graveyard.py
+new file mode 100644
+--- /dev/null
++++ b/prime_backup/action/helpers/org_graveyard.py
+@@ -0,0 +1,121 @@
++"""Pin an ordinary backup's ORG resident recovery directory while it rotates."""
++
++import contextlib
++import dataclasses
++import hashlib
++import logging
++import os
++import stat
++import tempfile
++import threading
++from pathlib import Path
++from typing import Iterator
++
++
++_ATTEMPTS = 3
++_RETRY_DELAY = 0.10
++_RELATIVE_PARTS = ('config', 'carpet-org-addition', 'player_data', 'graveyard')
++
++
++class GraveyardSnapshotError(RuntimeError):
++	pass
++
++
++class _SourceChanged(Exception):
++	pass
++
++
++@dataclasses.dataclass(frozen=True)
++class _Entry:
++	info: os.stat_result = dataclasses.field(compare=False)
++	identity: tuple[int, ...]
++	digest: bytes | None
++
++
++@dataclasses.dataclass(frozen=True)
++class GraveyardSnapshot:
++	path: Path
++	entries: dict[Path, _Entry]
++
++
++def is_org_graveyard(relative: Path) -> bool:
++	return relative.parts[1:] == _RELATIVE_PARTS
++
++
++def _identity(info: os.stat_result) -> tuple[int, ...]:
++	return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid, info.st_size, info.st_mtime_ns)
++
++
++def _require_active(cancel: threading.Event):
++	if cancel.is_set():
++		raise GraveyardSnapshotError('ORG graveyard staging was canceled')
++
++
++def _walk(source: Path, destination: Path | None, cancel: threading.Event) -> dict[Path, _Entry]:
++	entries: dict[Path, _Entry] = {}
++
++	def read(current: Path, target: Path | None):
++		_require_active(cancel)
++		info = current.lstat()
++		identity = _identity(info)
++		if getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
++			raise GraveyardSnapshotError(f'Linked path in ORG graveyard: {current}')
++		digest = None
++		if stat.S_ISDIR(info.st_mode):
++			if target is not None:
++				target.mkdir()
++			for name in sorted(os.listdir(current)):
++				read(current / name, None if target is None else target / name)
++		elif stat.S_ISREG(info.st_mode):
++			flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
++			with os.fdopen(os.open(current, flags), 'rb') as input_file, contextlib.ExitStack() as stack:
++				if _identity(os.fstat(input_file.fileno())) != identity:
++					raise _SourceChanged(f'{current} changed before opening')
++				output = None if target is None else stack.enter_context(target.open('xb'))
++				hasher = hashlib.sha256()
++				for block in iter(lambda: input_file.read(1024 * 1024), b''):
++					_require_active(cancel)
++					hasher.update(block)
++					if output is not None:
++						output.write(block)
++				if _identity(os.fstat(input_file.fileno())) != identity:
++					raise _SourceChanged(f'{current} changed while reading')
++				digest = hasher.digest()
++		else:
++			raise GraveyardSnapshotError(f'Unsupported path in ORG graveyard: {current}')
++		after = current.lstat()
++		if _identity(after) != identity or after.st_ctime_ns != info.st_ctime_ns:
++			raise _SourceChanged(f'{current} changed during enumeration')
++		entries[current.relative_to(source)] = _Entry(info, (*identity, info.st_ctime_ns), digest)
++
++	try:
++		read(source, destination)
++	except FileNotFoundError as error:
++		if error.filename is None or not Path(error.filename).is_relative_to(source):
++			raise
++		raise _SourceChanged(f'{error.filename} disappeared during staging') from error
++	if not stat.S_ISDIR(entries[Path()].info.st_mode):
++		raise GraveyardSnapshotError(f'ORG graveyard is not a directory: {source}')
++	return entries
++
++
++@contextlib.contextmanager
++def pin_org_graveyard(source: Path, temp_root: Path, cancel: threading.Event, logger: logging.Logger) -> Iterator[GraveyardSnapshot]:
++	source = source.absolute()
++	for attempt in range(1, _ATTEMPTS + 1):
++		_require_active(cancel)
++		with tempfile.TemporaryDirectory(prefix='roe-org-graveyard-', dir=temp_root, ignore_cleanup_errors=True) as temp:
++			destination = Path(temp) / 'graveyard'
++			try:
++				copied = _walk(source, destination, cancel)
++				if _walk(source, None, cancel) != copied:
++					raise _SourceChanged('directory entries or file bytes changed between reads')
++				_require_active(cancel)
++			except _SourceChanged as error:
++				if attempt == _ATTEMPTS:
++					raise GraveyardSnapshotError(f'ORG graveyard did not stabilize after {_ATTEMPTS} attempts: {source}') from error
++				logger.info('ORG graveyard changed during staging (%s/%s), retrying: %s', attempt, _ATTEMPTS, error)
++				cancel.wait(_RETRY_DELAY)
++				continue
++			yield GraveyardSnapshot(destination, copied)
++			return
+diff --git a/tests/test_roe_org_graveyard.py b/tests/test_roe_org_graveyard.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_roe_org_graveyard.py
+@@ -0,0 +1,131 @@
++import os
++from pathlib import Path
++
++import pytest
++
++from prime_backup.action.create_backup_action import CreateBackupAction
++from prime_backup.action.export_backup_action_directory import ExportBackupToDirectoryAction
++from prime_backup.action.get_backup_action import GetBackupAction
++from prime_backup.action.helpers import org_graveyard
++from prime_backup.config.config import Config, set_config_instance
++from prime_backup.db.access import DbAccess
++from prime_backup.types.backup_tags import BackupTagName, BackupTags
++from prime_backup.types.operator import Operator
++
++
++GRAVEYARD = Path('custom-world/config/carpet-org-addition/player_data/graveyard')
++
++
++@pytest.fixture
++def ordinary_library(tmp_path):
++	previous = Config.get()
++	config = Config.get_default()
++	config.storage_root = str(tmp_path / 'pb')
++	config.backup.source_root = str(tmp_path / 'server')
++	config.backup.targets = ['custom-world']
++	config.backup.chunking_enabled = True
++	config.concurrency = 2
++	set_config_instance(config)
++	graveyard = config.source_path / GRAVEYARD
++	graveyard.mkdir(parents=True)
++	(graveyard / 'resident_first.json').write_bytes(b'{"resident":"old"}')
++	DbAccess.init(create=True, migrate=True)
++	try:
++		yield config, graveyard
++	finally:
++		DbAccess.shutdown()
++		set_config_instance(previous)
++
++
++def backup(*, stabilize=True, tags=None):
++	return CreateBackupAction(Operator.console(), 'ORG graveyard', stabilize_org_graveyard=stabilize, tags=tags).run()
++
++
++def test_full_graveyard_is_retried_and_then_read_from_its_pin(tmp_path, monkeypatch, ordinary_library):
++	config, graveyard = ordinary_library
++	first = backup(stabilize=False)
++	(graveyard / 'notes').mkdir()
++	(graveyard / 'notes' / 'keep.json').write_bytes(b'{"keep":true}')
++	(graveyard / 'empty').mkdir()
++	(config.source_path / 'custom-world' / 'level.dat').write_bytes(b'unrelated world bytes')
++	copies = []
++	read_tree = org_graveyard._walk
++	open_file = os.open
++	original = graveyard / 'resident_first.json'
++
++	def record_copy(source, destination, cancel):
++		if destination is not None:
++			copies.append(destination)
++		return read_tree(source, destination, cancel)
++
++	def rotate_between_stat_and_open(path, *args, **kwargs):
++		if isinstance(path, (str, os.PathLike)) and Path(path) == original:
++			original.unlink()
++			(graveyard / 'resident_second.json').write_bytes(b'{"resident":"new"}')
++		return open_file(path, *args, **kwargs)
++
++	monkeypatch.setattr(org_graveyard, '_walk', record_copy)
++	monkeypatch.setattr(org_graveyard.os, 'open', rotate_between_stat_and_open)
++	original_pre_calc = CreateBackupAction._CreateBackupAction__pre_calculate_stats
++
++	def rotate_after_scan(action, scan_result):
++		(graveyard / 'resident_second.json').unlink()
++		(graveyard / 'resident_third.json').write_bytes(b'{"resident":"later"}')
++		original_pre_calc(action, scan_result)
++
++	monkeypatch.setattr(CreateBackupAction, '_CreateBackupAction__pre_calculate_stats', rotate_after_scan)
++	scheduled = BackupTags().set(BackupTagName.scheduled, True)
++	created = backup(tags=scheduled)
++	assert created.id == first.id + 1 and created.tags.is_scheduled_backup()
++	assert len(copies) == 2 and all(not path.exists() for path in copies)
++	extracted = tmp_path / 'exported'
++	assert not ExportBackupToDirectoryAction(created.id, extracted).run()
++	recovered = extracted / GRAVEYARD
++	assert sorted(path.relative_to(recovered).as_posix() for path in recovered.rglob('*')) == [
++		'empty', 'notes', 'notes/keep.json', 'resident_second.json',
++	]
++	assert (recovered / 'resident_second.json').read_bytes() == b'{"resident":"new"}'
++	assert (recovered / 'notes' / 'keep.json').read_bytes() == b'{"keep":true}'
++	assert (extracted / 'custom-world' / 'level.dat').read_bytes() == b'unrelated world bytes'
++	assert (graveyard / 'resident_third.json').read_bytes() == b'{"resident":"later"}'
++	assert GetBackupAction(first.id).run().id == first.id
++
++
++def test_exhausted_retries_use_no_backup_id_and_preserve_old_point(monkeypatch, ordinary_library):
++	config, graveyard = ordinary_library
++	first = backup(stabilize=False)
++	copies = []
++	read_tree = org_graveyard._walk
++
++	def keep_rotating(source, destination, cancel):
++		result = read_tree(source, destination, cancel)
++		if destination is not None:
++			copies.append(destination)
++			(graveyard / 'resident_first.json').write_bytes(str(len(copies)).encode() * len(copies))
++		return result
++
++	monkeypatch.setattr(org_graveyard, '_walk', keep_rotating)
++	with pytest.raises(org_graveyard.GraveyardSnapshotError, match='did not stabilize after 3 attempts'):
++		backup()
++	assert len(copies) == 3 and all(not path.exists() for path in copies)
++	assert GetBackupAction(first.id).run().id == first.id
++	assert backup(stabilize=False).id == first.id + 1
++	assert not list(config.temp_path.glob('roe-org-graveyard-*'))
++
++
++def test_an_unrelated_disappearing_file_is_not_tolerated(monkeypatch, ordinary_library):
++	config, _ = ordinary_library
++	first = backup(stabilize=False)
++	lost = config.source_path / 'custom-world' / 'unrelated.dat'
++	lost.write_bytes(b'lost outside the graveyard')
++	original_pre_calc = CreateBackupAction._CreateBackupAction__pre_calculate_stats
++
++	def remove_after_scan(action, scan_result):
++		lost.unlink()
++		original_pre_calc(action, scan_result)
++
++	monkeypatch.setattr(CreateBackupAction, '_CreateBackupAction__pre_calculate_stats', remove_after_scan)
++	with pytest.raises(FileNotFoundError, match='unrelated.dat'):
++		backup()
++	assert GetBackupAction(first.id).run().id == first.id
++	assert not list(config.temp_path.glob('roe-org-graveyard-*'))

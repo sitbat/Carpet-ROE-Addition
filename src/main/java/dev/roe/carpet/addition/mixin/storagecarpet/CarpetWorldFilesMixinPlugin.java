@@ -11,7 +11,12 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class CarpetWorldFilesMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return FixedC2meBaseline.enabled() && CarpetWorldFiles.supportedJar();
+        if (!CarpetWorldFiles.supportedJar()) {
+            return false;
+        }
+        String name = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
+        return name.equals("ScarpetRuntimeMixin$HostAccess") || name.startsWith("ScarpetRuntimeMixin$Fzsd")
+                || FixedC2meBaseline.enabled();
     }
 
     @Override public void onLoad(String mixinPackage) {}

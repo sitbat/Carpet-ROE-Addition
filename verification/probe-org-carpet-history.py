@@ -1,6 +1,7 @@
 """Reboot a real loopback server to verify the fixed ORG migration history lane."""
 
 import argparse
+from datetime import datetime, timedelta
 import importlib.util
 import json
 from pathlib import Path
@@ -15,6 +16,8 @@ spec.loader.exec_module(native)
 RULES = Path("config/carpet-org-addition/rules.json")
 MARKER = Path("data/roe-online-backup-checkpoint.dat")
 FAKE_CLOCK = 1760000000000
+PLAYER_BACKUPS = Path("config/carpet-org-addition/backups/playerdata")
+PLAYER_FILE = "334fb61e-1301-4737-a892-d786add15932.dat"
 
 
 def preset(label, value):
@@ -110,6 +113,44 @@ def exercise_healthy(args, server, launcher):
     return {"boots": evidence, "separateJvmCount": len(processes)}
 
 
+def exercise_player_backups(args, server, launcher):
+    world = server / "world"
+    (world / "carpet.conf").write_bytes(preset("native player history", "true") + b"checkpointBackup true\n")
+    recent = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d_%H-%M-%S") + "_4671"
+    expired = "2000-01-02_03-04-05_4671"
+    kept = PLAYER_BACKUPS / recent / PLAYER_FILE
+    removed = PLAYER_BACKUPS / expired / PLAYER_FILE
+    kept_bytes = b"historical player data retained byte-for-byte\x00\xff"
+    expired_bytes = b"historical player data removed by native expiry"
+    for relative, payload in ((kept, kept_bytes), (removed, expired_bytes)):
+        target = world / relative
+        target.parent.mkdir(parents=True)
+        target.write_bytes(payload)
+    if args.case == "player-backup-bad-name":
+        invalid = world / PLAYER_BACKUPS / "2096-02-30_03-04-05_4671" / PLAYER_FILE
+        invalid.parent.mkdir(parents=True)
+        invalid.write_bytes(b"bad calendar date")
+    console = launch(args, server, launcher, args.run / f"{args.case}.log")
+    try:
+        wait_ready(console)
+        assert not (world / removed.parent).exists()
+        assert (world / kept).read_bytes() == kept_bytes
+        if args.case == "player-backup-bad-name":
+            receipt = native.reply(console, "ab" * 16)
+            assert receipt["status"] == "rejected" and "without reviewed owners" in receipt["reason"], receipt
+            assert invalid.is_file()
+            return {"receipt": receipt}
+        results = {}
+        for sequence, checkpoint in ((1, False), (2, True)):
+            receipt, stage = capture(console, server, sequence, checkpoint)
+            assert (stage / kept).read_bytes() == kept_bytes
+            assert not (stage / removed).exists()
+            results[receipt["mode"]] = receipt
+        return {"kept": kept.as_posix(), "expired": removed.as_posix(), "captures": results}
+    finally:
+        console.stop()
+
+
 def exercise_rejection(args, server, launcher):
     world = server / "world"
     assert not (world / RULES).exists()
@@ -181,15 +222,20 @@ def main():
     parser.add_argument("--world", type=Path)
     parser.add_argument("--mod", type=Path, action="append", default=[])
     parser.add_argument("--java", default="java")
-    parser.add_argument("--case", choices=("healthy", "bad-name", "bad-utf8", "directory", "collision", "copy-close"),
+    parser.add_argument("--case", choices=("healthy", "bad-name", "bad-utf8", "directory", "collision", "copy-close",
+                                           "player-backups", "player-backup-bad-name"),
                         default="healthy")
     parser.add_argument("--clock-agent", type=Path)
     args = parser.parse_args()
     args.core_only = False
     server, launcher = native.prepare(args)
     result = {"jars": {p.name: native.digest(p) for p in (server / "mods").glob("*.jar")}}
-    result.update(exercise_healthy(args, server, launcher) if args.case == "healthy"
-                  else exercise_rejection(args, server, launcher))
+    if args.case == "healthy":
+        result.update(exercise_healthy(args, server, launcher))
+    elif args.case in {"player-backups", "player-backup-bad-name"}:
+        result.update(exercise_player_backups(args, server, launcher))
+    else:
+        result.update(exercise_rejection(args, server, launcher))
     if args.clock_agent:
         result["clockAgentSha256"] = native.digest(args.clock_agent)
     (args.run / "evidence.json").write_text(json.dumps(result, indent=2), encoding="utf-8")

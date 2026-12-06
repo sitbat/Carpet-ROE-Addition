@@ -31,6 +31,7 @@ public abstract class OrgDurabilityIoMixin {
     }, require = 2)
     private static void roe$observeNativeCopyWarning(File source, File target, CallbackInfo callback) {
         OrgWorldFiles.carpetMigrationBackupFailed(source.toPath());
+        OrgWorldFiles.nativePlayerBackupCopyFailed(target.toPath());
     }
 
     @WrapMethod(method = "write(Ljava/io/File;Ljava/lang/String;Ljava/nio/charset/Charset;)V")
@@ -70,7 +71,7 @@ public abstract class OrgDurabilityIoMixin {
     @WrapOperation(method = "removeFileIfExists",
             at = @At(value = "INVOKE", target = "Ljava/nio/file/Files;deleteIfExists(Ljava/nio/file/Path;)Z"))
     private static boolean roe$nativeDeleteIfExists(Path path, Operation<Boolean> original) {
-        try (var mutation = OrgWorldFiles.begin(path, "delete")) {
+        try (var mutation = OrgWorldFiles.beginDeletion(path)) {
             boolean removed = original.call(path);
             // This Files method returns false for proven absence and throws on failure.
             mutation.deleted();
@@ -80,7 +81,7 @@ public abstract class OrgDurabilityIoMixin {
 
     @WrapOperation(method = "removeFile", at = @At(value = "INVOKE", target = "Ljava/io/File;delete()Z"))
     private static boolean roe$nativeDelete(File file, Operation<Boolean> original) {
-        try (var mutation = OrgWorldFiles.begin(file.toPath(), "delete")) {
+        try (var mutation = OrgWorldFiles.beginDeletion(file.toPath())) {
             boolean removed = original.call(file);
             if (removed) {
                 mutation.deleted();

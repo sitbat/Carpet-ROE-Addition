@@ -10,6 +10,12 @@
     "ScarpetNativeWriterMixin$ScriptData",
     "ScarpetNativeWriterMixin$Uninstall",
     "ScarpetRuntimeMixin$HostAccess",
+    "ScarpetRuntimeMixin$FzsdHost",
+    "ScarpetRuntimeMixin$FzsdLoad",
+    "ScarpetRuntimeMixin$FzsdCallbacks",
+    "ScarpetRuntimeMixin$FzsdQueue",
+    "ScarpetRuntimeMixin$FzsdScheduledCall",
+    "ScarpetRuntimeMixin$FzsdNumeric",
     "ScarpetRuntimeMixin$Async",
     "ScarpetRuntimeMixin$AppStore",
     "ScarpetRuntimeMixin$Datapack"

@@ -62,8 +62,7 @@ final class FixedNativeSavedData {
             return known.getName();
         }
         String path = type.id().getPath();
-        if (type.id().getNamespace().equals("minecraft") && path.startsWith("map_")
-                && path.substring("map_".length()).matches("[0-9]+")
+        if (type.id().getNamespace().equals("minecraft") && isMapEntry(path)
                 && type.codec() == MapItemSavedData.CODEC) {
             return MapItemSavedData.class.getName();
         }
@@ -78,6 +77,21 @@ final class FixedNativeSavedData {
             }
         }
         throw new IOException("SavedData has an unreviewed writer: " + type.id());
+    }
+
+    static boolean isMapEntry(String path) {
+        if (path.startsWith("map_")) {
+            return path.substring("map_".length()).matches("[0-9]+");
+        }
+        if (!path.startsWith("maps/")) {
+            return false;
+        }
+        String id = path.substring("maps/".length());
+        try {
+            return Integer.toString(Integer.parseInt(id)).equals(id);
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
     }
 
     static CompoundTag emptyAttachments(SavedData data) throws IOException {

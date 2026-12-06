@@ -9,7 +9,7 @@
 
 ## 在隔离服安装
 
-使用与当前 Carpet ROE 配套的 PB 安装包。维护者可从 0.1.13 的 PB 源码包应用配套增量补丁。 [底稿与打包说明](../mcdr/prime-backup-nonblocking-5.md)
+使用与当前 Carpet ROE 配套的 PB 安装包。维护者可从 0.1.14 的 PB 源码包应用配套增量补丁。 [底稿与打包说明](../mcdr/prime-backup-nonblocking-6.md)
 
 1. 关闭隔离服的 Minecraft 和 MCDReforged。将 Carpet ROE JAR 放进 Minecraft 的 `mods/`，同一 `mod id` 只保留一个版本。把随包提供的 Prime Backup `.pyz` 放进 MCDReforged 的 `plugins/`，同一 `prime_backup` 插件 ID 只保留一个版本。使用 MCDReforged 自己的 Python 环境安装源码包中的 `requirements.txt`。
 2. 在 PB 的 `config/prime_backup/config.json` 中合并下方字段。保持原有时间策略，示例使用两小时间隔。新组会建在 `storage_root/roe_groups/`。隔离服使用独立的 `storage_root` 和 Minecraft 工作目录。
@@ -60,7 +60,7 @@
 
 ## 固定版 C2ME 在线备份
 
-隔离验收使用 Minecraft 26.3、固定 C2ME `0.4.2-alpha.0.116` 和配套 Prime Backup `1.14.0+roe.3.nonblocking.5`。使用 ScalableLux 时也会核对已验证的发行文件。保持安装的模组版本和保存设置与隔离验收一致。
+此流程使用 Minecraft 26.3、固定 C2ME `0.4.2-alpha.0.116` 和配套 Prime Backup `1.14.0+roe.3.nonblocking.6`。使用 ScalableLux 时也会核对已验证的发行文件。保持安装的模组版本和保存设置与隔离验收一致。
 
 在 Minecraft 的 JVM 参数中添加 `-Dcarpet.roe.onlineCheckpoint.fixedC2me=true`，然后在 PB 的 `roe_groups` 配置中将 `nonblocking_online_capture` 设为 `true`。要创建可续跑备份，保留 `online_checkpoint: true` 并启用 Carpet 的 `checkpointRestart` 和 `checkpointBackup`。PB 继续使用单一世界目录目标和原有数字编号。未知模组的保存路径必须完成审查，旧版 `auditedMods` 选项无法为固定版 C2ME 补上缺失的保存证据。
 
@@ -70,7 +70,15 @@
 
 `capture_limit_ms` 控制主线程采集预算。`capture_reply_timeout_sec` 是 PB 等待 Java 完成后台暂存的总时限，可按实测世界体量调整，范围为 1 至 300 秒。延长回执等待时限不延长主线程采集预算。
 
+在世界的 `.roe-datapack-backups/<目录>/<归档>.zip` 中已有的数据包历史会随启动基线保留。运行中更新这些归档后，下一次在线检查点需要重建启动基线。
+
+在线检查点支持经过核对的 `fzsd_score.sc`（`1.1-beta.1-fabric-26.3-fix.2`）。该应用须由固定版本 Carpet 自动加载。检查点保留应用的全局数据和假人类型巡检剩余刻数，回档时在模拟恢复前装回。普通回档按脚本的原生启动流程读取备份里的队伍缓存。若玩家连接或退出还有一刻内的应用任务待处理，采集会等这些任务执行，再尝试取得完整检查点。
+
+带有该应用状态的检查点使用格式 4，回档时须使用支持该格式的 Carpet ROE。其他 Scarpet 应用、附加的事件处理程序或异步任务仍须具备独立的恢复支持。
+
 完全停服后仍可用 `!!pb make` 创建普通的数字备份点。
+
+关闭托管联动时，配套 PB 的在线普通备份仍会完整暂存 Carpet Org 的常驻假人恢复目录。遇到档案改名会在同一任务内重试。一次成功仍使用原来的编号、备注、定时标签和保留设置。
 
 如果使用 Carpet CuO 的 `/chunk remove` 或 `/chunk regen` 直接修改区块，这两条命令照常执行。此后的固定版 C2ME 在线备份会暂停出点，直到 Minecraft 正常重启并建立新底稿。之前的备份点仍可查询和回档。
 
