@@ -1,6 +1,7 @@
 package dev.roe.carpet.addition.checkpoint.storage;
 
 import dev.roe.carpet.addition.checkpoint.storage.xaero.XaeroMapProperties;
+import dev.roe.carpet.addition.villager.VillagerTradeOnly;
 import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.nio.file.Files;
@@ -249,7 +250,7 @@ public final class NativeModFiles {
 
     private static boolean vanillaOrStatic(Path path) {
         if (FixedCheckpointAux.ownsOptionalArchivePath(path) || isNativeAttachment(path)
-                || FabricRegistryWorldFile.FILE.equals(path)
+                || FabricRegistryWorldFile.FILE.equals(path) || VillagerTradeOnly.ARCHIVE_FILE.equals(path)
                 || XaeroMapProperties.ownsWorldFile(path) || FixedSyncmatica.ownsWorldFile(path)) {
             return true;
         }

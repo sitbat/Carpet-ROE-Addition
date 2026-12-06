@@ -1,5 +1,6 @@
 package dev.roe.carpet.addition.checkpoint.storage;
 
+import dev.roe.carpet.addition.villager.VillagerTradeOnly;
 import java.io.IOException;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.timers.TimerQueue;
 import net.minecraft.world.scores.ScoreboardSaveData;
 
-/** Only native codecs with a reviewed Minecraft 26.3 owner are called in the game-thread cut. */
+/** Only reviewed SavedData codecs are called in the game-thread cut. */
 final class FixedNativeSavedData {
     private static final String COMMAND_OWNER = "net.minecraft.world.level.storage.CommandStorage$Container";
     private static final String ATTACHMENT_OWNER = "net.fabricmc.fabric.impl.attachment.AttachmentSavedData";
@@ -48,6 +49,7 @@ final class FixedNativeSavedData {
             result.put(Stopwatches.TYPE, Stopwatches.class);
             result.put(TicketStorage.TYPE, TicketStorage.class);
             result.put(TimerQueue.TYPE, TimerQueue.class);
+            result.put(VillagerTradeOnly.TYPE, VillagerTradeOnly.class);
             result.put(WanderingTraderData.TYPE, WanderingTraderData.class);
             result.put(WeatherData.TYPE, WeatherData.class);
             result.put(WorldBorder.TYPE, WorldBorder.class);

@@ -25,6 +25,7 @@ Minecraft Java 26.3 专用服务端的 Carpet 扩展，提供方块实体优化�
 ## 手册
 
 - [规则手册](docs/rules.md)
+- [村民交易模式命令](docs/rules.md#村民交易模式命令)
 - [计划停服与检查点重启](docs/checkpoint-restart.md)
 - [Prime Backup 备份与回档](docs/prime-backup-checkpoint.md)
 

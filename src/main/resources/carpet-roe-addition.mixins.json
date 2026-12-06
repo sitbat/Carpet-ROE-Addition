@@ -73,7 +73,8 @@
     "RealPlayerShutdownMixin",
     "RoeCommandSourceAccess",
     "TicketTypeMixin",
-    "TicketStorageMixin"
+    "TicketStorageMixin",
+    "VillagerTradeOnlyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

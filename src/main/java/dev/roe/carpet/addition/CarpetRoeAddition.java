@@ -6,6 +6,8 @@ import com.mojang.brigadier.CommandDispatcher;
 import dev.roe.carpet.addition.checkpoint.CheckpointRestart;
 import dev.roe.carpet.addition.realplayer.RealPlayerCommand;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
+import dev.roe.carpet.addition.villager.VillagerTradeOnly;
+import dev.roe.carpet.addition.villager.VillagerTradeOnlyCommand;
 import java.util.Map;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -52,6 +54,11 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     }
 
     @Override
+    public void onServerLoadedWorlds(MinecraftServer server) {
+        VillagerTradeOnly.load(server);
+    }
+
+    @Override
     public void onTick(MinecraftServer server) {
         fastRemoval = CarpetRoeSettings.fastBlockEntityTickerRemoval;
         RealPlayerSessions.discardClosedViewers();
@@ -61,10 +68,12 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     public void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         RealPlayerCommand.register(dispatcher);
         CheckpointRestart.register(dispatcher);
+        VillagerTradeOnlyCommand.register(dispatcher, context);
     }
 
     @Override
     public void onServerClosed(MinecraftServer server) {
+        VillagerTradeOnly.unload(server);
         fastRemoval = false;
     }
 
