@@ -4,6 +4,7 @@ import carpet.CarpetExtension;
 import carpet.CarpetServer;
 import com.mojang.brigadier.CommandDispatcher;
 import dev.roe.carpet.addition.checkpoint.CheckpointRestart;
+import dev.roe.carpet.addition.commandgui.CommandGuiFeatures;
 import dev.roe.carpet.addition.realplayer.RealPlayerCommand;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
 import dev.roe.carpet.addition.villager.VillagerTradeOnly;
@@ -15,6 +16,7 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.TicketStorage;
 
 public final class CarpetRoeAddition implements ModInitializer, CarpetExtension {
@@ -24,6 +26,7 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     @Override
     public void onInitialize() {
         CarpetServer.manageExtension(this);
+        CommandGuiFeatures.initialize();
     }
 
     @Override
@@ -35,7 +38,13 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     public void onGameStarted() {
         CarpetServer.settingsManager.parseSettingsClass(CarpetRoeSettings.class);
         CarpetServer.settingsManager.registerRuleObserver((source, rule, input) -> {
-            if (source == null || !rule.name().equals("persistentAmsNoteBlockTickets")) {
+            if (source == null) {
+                return;
+            }
+            if (rule.name().equals("commandGuiInventorySync") || rule.name().equals("commandGuiRuleCatalog")) {
+                CommandGuiFeatures.rulesChanged(source.getServer());
+            }
+            if (!rule.name().equals("persistentAmsNoteBlockTickets")) {
                 return;
             }
             // A save-all flush immediately after a toggle must encode the new policy.
@@ -56,12 +65,14 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     @Override
     public void onServerLoadedWorlds(MinecraftServer server) {
         VillagerTradeOnly.load(server);
+        CommandGuiFeatures.start(server);
     }
 
     @Override
     public void onTick(MinecraftServer server) {
         fastRemoval = CarpetRoeSettings.fastBlockEntityTickerRemoval;
         RealPlayerSessions.discardClosedViewers();
+        CommandGuiFeatures.tick(server);
     }
 
     @Override
@@ -69,10 +80,17 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
         RealPlayerCommand.register(dispatcher);
         CheckpointRestart.register(dispatcher);
         VillagerTradeOnlyCommand.register(dispatcher, context);
+        CommandGuiFeatures.registerCommands(dispatcher);
+    }
+
+    @Override
+    public void onPlayerLoggedIn(ServerPlayer player) {
+        CommandGuiFeatures.playerJoined(player);
     }
 
     @Override
     public void onServerClosed(MinecraftServer server) {
+        CommandGuiFeatures.stop(server);
         VillagerTradeOnly.unload(server);
         fastRemoval = false;
     }
@@ -97,7 +115,11 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
                 Map.entry("carpet.rule.peekCompatibility.name", "Peek 容器提示兼容"),
                 Map.entry("carpet.rule.peekCompatibility.desc", "向跟踪区块的客户端同步潜影盒和饰纹陶罐内容，供 Peek 显示。服务端已安装 Peek 时由 Peek 处理。"),
                 Map.entry("carpet.rule.villagerTradeOnly.name", "村民交易模式"),
-                Map.entry("carpet.rule.villagerTradeOnly.desc", "开放 /villagerTradeOnly。登记方块上的村民暂停完整 AI，保留交易与补货。"));
+                Map.entry("carpet.rule.villagerTradeOnly.desc", "开放 /villagerTradeOnly。登记方块上的村民暂停完整 AI，保留交易与补货。"),
+                Map.entry("carpet.rule.commandGuiInventorySync.name", "Command-GUI 假人库存与取货"),
+                Map.entry("carpet.rule.commandGuiInventorySync.desc", "向 Command-GUI 客户端同步已确认假人的库存，开放取货服务和 /inventorysync。"),
+                Map.entry("carpet.rule.commandGuiRuleCatalog.name", "Command-GUI Carpet 规则目录"),
+                Map.entry("carpet.rule.commandGuiRuleCatalog.desc", "向有权限的 Command-GUI 客户端提供 Carpet 规则、当前值和开服默认值。"));
     }
 
     public static boolean fastRemovalEnabled() {

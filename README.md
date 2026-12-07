@@ -22,6 +22,8 @@ Minecraft Java 26.3 专用服务端的 Carpet 扩展，提供方块实体优化�
 | [`checkpointReplaceStop`](docs/rules.md#让普通停服使用检查点) | 让普通停服使用检查点 |
 | [`peekCompatibility`](docs/rules.md#peek-容器提示兼容) | 随区块和容器变化同步潜影盒与饰纹陶罐提示 |
 | [`villagerTradeOnly`](docs/rules.md#村民交易模式) | 热切村民交易模式和触发方块管理命令 |
+| [`commandGuiInventorySync`](docs/rules.md#command-gui-服务端功能) | 热切假人库存同步、取货和管理命令 |
+| [`commandGuiRuleCatalog`](docs/rules.md#command-gui-服务端功能) | 向 Command-GUI 提供 Carpet 规则目录和开服默认值 |
 
 ## 手册
 

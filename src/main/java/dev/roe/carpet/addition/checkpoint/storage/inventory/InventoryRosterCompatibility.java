@@ -31,6 +31,10 @@ public final class InventoryRosterCompatibility {
         }
     }
 
+    public static boolean embeddedOwner() {
+        return !FabricLoader.getInstance().isModLoaded(MOD_ID);
+    }
+
     public static boolean supported() {
         return Checked.SUPPORTED;
     }

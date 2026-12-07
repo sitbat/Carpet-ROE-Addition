@@ -1,6 +1,7 @@
 package dev.roe.carpet.addition;
 
 import carpet.api.settings.Rule;
+import dev.roe.carpet.addition.commandgui.CommandGuiFeatures;
 import dev.roe.carpet.addition.peek.PeekCompatibility;
 
 public final class CarpetRoeSettings {
@@ -32,4 +33,10 @@ public final class CarpetRoeSettings {
 
     @Rule(categories = {"ROE", "command"})
     public static boolean villagerTradeOnly = false;
+
+    @Rule(categories = {"ROE", "command"}, validators = CommandGuiFeatures.InventoryRule.class)
+    public static boolean commandGuiInventorySync = false;
+
+    @Rule(categories = "ROE", validators = CommandGuiFeatures.CatalogueRule.class)
+    public static boolean commandGuiRuleCatalog = false;
 }

@@ -74,7 +74,7 @@ public final class FixedCheckpointAux {
         this.server = server;
         root = absolute(server.getWorldPath(LevelResource.ROOT));
         customNameAvailable = FixedCustomNameData.available();
-        inventoryRosterAvailable = InventoryRosterCompatibility.supported();
+        inventoryRosterAvailable = InventoryRosterCompatibility.embeddedOwner() || InventoryRosterCompatibility.supported();
     }
 
     public interface StorageAccess {
@@ -206,7 +206,7 @@ public final class FixedCheckpointAux {
 
     static boolean ownsOptionalArchivePath(Path file) {
         if (InventoryRosterCut.FILE.equals(file)) {
-            return InventoryRosterCompatibility.supported();
+            return InventoryRosterCompatibility.embeddedOwner() || InventoryRosterCompatibility.supported();
         }
         return (FixedCustomNameData.LEGACY_FILE.equals(file)
                 || Path.of("data", FixedCustomNameData.MOD_ID, "names.dat").equals(file))

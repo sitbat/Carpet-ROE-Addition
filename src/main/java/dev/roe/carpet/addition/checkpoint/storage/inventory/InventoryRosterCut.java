@@ -9,7 +9,7 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 
-/** The committed world roster of the pinned Command-GUI Inventory Sync release. */
+/** The committed world roster of the embedded or pinned external inventory service. */
 public final class InventoryRosterCut {
     public static final Path FILE = Path.of("command-gui-inventory-sync", "known-bots.json");
     public static final Path TEMP_FILE = FILE.resolveSibling("known-bots.json.tmp");

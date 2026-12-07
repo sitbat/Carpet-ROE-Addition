@@ -21,6 +21,8 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     def localCarpet = providers.gradleProperty('carpetJar')
     implementation(localCarpet.isPresent() ? files(localCarpet.get()) : "maven.modrinth:TQTTVgYE:${carpet_version_id}")
+    // Fabric networking is only loaded when present on the dedicated server.
+    compileOnly 'net.fabricmc.fabric-api:fabric-networking-api-v1:6.4.1+c58129785d'
 }
 
 java {

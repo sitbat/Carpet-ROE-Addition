@@ -162,3 +162,34 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 `add` 补全已安装的方块，`remove` 补全已登记的 ID，也可移除此前安装过的模组方块。
 
 登记方块应铺在交易区。铁傀儡农场、繁殖机和依赖走动或睡觉的机器应让村民站在名单之外的方块上，以便始终运行原版 AI。
+
+## Command-GUI 服务端功能
+
+两条规则均默认关闭。启用需要服务端安装 Minecraft 26.3 对应的 Fabric API。客户端继续使用 26.3 版 Command-GUI。在线开关后，重新打开对应面板即可。
+
+```text
+/carpet commandGuiInventorySync true
+/carpet commandGuiInventorySync false
+/carpet commandGuiRuleCatalog true
+/carpet commandGuiRuleCatalog false
+```
+
+`commandGuiInventorySync` 提供已确认假人的在线和离线库存同步、取货召集和 `/inventorysync` 管理命令。查看权限沿用服务端配置。全新配置默认允许普通玩家查看。取货使用发起玩家已有的 Carpet 召唤、原版传送和已安装 Org 的批量召回权限。有类型取货协议的客户端会收到取货黑名单，名单按区分大小写的完整游戏 ID 生效。聊天中的原生指令仍由各自的权限和规则控制。
+
+```text
+/inventorysync status
+/inventorysync reload
+/inventorysync trust <UUID> <假人游戏ID>
+/inventorysync untrust <UUID>
+/inventorysync blacklist list
+/inventorysync blacklist add Stockroom_7
+/inventorysync blacklist remove Stockroom_7
+```
+
+`commandGuiRuleCatalog` 为有权限的玩家提供规则的当前值、内置默认值和世界已保存的开服值。规则面板的修改仍经原版 Carpet 权限和 `/carpet` 指令处理。
+
+从独立服务迁移时，停服换上新版 Carpet ROE。移出服务端的 `command-gui-inventory-sync` 和 `command-gui` JAR，按需启用对应规则。任一旧 JAR 仍在时，对应服务继续由它负责，Carpet ROE 会告知冲突。沿用以下数据文件。
+
+- `config/command-gui-inventory-sync.json` 保存查看权限、扫描预算与导入账户。
+- `config/command-gui-inventory-sync-supply-blacklist.json` 保存取货黑名单。
+- `world/command-gui-inventory-sync/known-bots.json` 保存世界的可信假人名册。该文件随世界进入 Prime Backup，库存规则关闭时也可捕获。
