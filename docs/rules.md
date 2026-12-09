@@ -141,6 +141,21 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 
 热切会影响之后的区块同步和容器事件。玩家已经追踪的静态容器会在下次变动或重新加载区块时收到对应数据。规则关闭后，客户端已收到的数据可保留至区块卸载。服务端已安装原版 Peek 时，由原版 Peek 负责同步。
 
+## macOS 报告硬件预热
+
+`asyncMacSystemReportHardware` 默认关闭，仅在 macOS 专用服务端生效。开启时后台采集显卡和物理内存信息。快照就绪后，Minecraft 报告按原有格式写入这两组数据。JVM 内存、虚拟内存与交换空间、磁盘余量和进程指标仍在生成报告时读取。
+
+```text
+/carpet asyncMacSystemReportHardware true
+/carpet asyncMacSystemReportHardware false
+/carpet setDefault asyncMacSystemReportHardware true
+/carpet removeDefault asyncMacSystemReportHardware
+```
+
+采集期间或采集失败时，报告沿用原版读取路径，因此仍可能等待 macOS 的硬件探测。关闭规则后，之后的报告恢复原版读取。重新开启时会复用本次 JVM 已采集成功的快照，未采到则再尝试一次。开服默认值在 Carpet 加载世界配置后生效。
+
+同时安装 Antideath 时，使用这条规则需关闭它的 `disableSystemReportRecordHardware`。
+
 ## 村民交易模式
 
 `villagerTradeOnly` 默认关闭。规则开启后，权限等级 2 或以上的管理员可以执行和补全 `/villagerTradeOnly`，在线玩家的命令列表会随开关刷新。

@@ -31,6 +31,9 @@ public final class CarpetRoeSettings {
     @Rule(categories = "ROE", validators = PeekCompatibility.RuleChange.class)
     public static boolean peekCompatibility = false;
 
+    @Rule(categories = "ROE")
+    public static boolean asyncMacSystemReportHardware = false;
+
     @Rule(categories = {"ROE", "command"})
     public static boolean villagerTradeOnly = false;
 

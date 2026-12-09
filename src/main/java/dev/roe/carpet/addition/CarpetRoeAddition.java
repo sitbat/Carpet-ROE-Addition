@@ -7,6 +7,7 @@ import dev.roe.carpet.addition.checkpoint.CheckpointRestart;
 import dev.roe.carpet.addition.commandgui.CommandGuiFeatures;
 import dev.roe.carpet.addition.realplayer.RealPlayerCommand;
 import dev.roe.carpet.addition.realplayer.RealPlayerSessions;
+import dev.roe.carpet.addition.report.MacSystemReportHardware;
 import dev.roe.carpet.addition.villager.VillagerTradeOnly;
 import dev.roe.carpet.addition.villager.VillagerTradeOnlyCommand;
 import java.util.Map;
@@ -44,6 +45,9 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
             if (rule.name().equals("commandGuiInventorySync") || rule.name().equals("commandGuiRuleCatalog")) {
                 CommandGuiFeatures.rulesChanged(source.getServer());
             }
+            if (rule.name().equals("asyncMacSystemReportHardware")) {
+                MacSystemReportHardware.update(source.getServer(), CarpetRoeSettings.asyncMacSystemReportHardware);
+            }
             if (!rule.name().equals("persistentAmsNoteBlockTickets")) {
                 return;
             }
@@ -60,6 +64,7 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
     @Override
     public void onServerLoaded(MinecraftServer server) {
         fastRemoval = CarpetRoeSettings.fastBlockEntityTickerRemoval;
+        MacSystemReportHardware.update(server, CarpetRoeSettings.asyncMacSystemReportHardware);
     }
 
     @Override
@@ -90,6 +95,7 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
 
     @Override
     public void onServerClosed(MinecraftServer server) {
+        MacSystemReportHardware.update(server, false);
         CommandGuiFeatures.stop(server);
         VillagerTradeOnly.unload(server);
         fastRemoval = false;
@@ -114,6 +120,8 @@ public final class CarpetRoeAddition implements ModInitializer, CarpetExtension 
                 Map.entry("carpet.rule.checkpointReplaceStop.desc", "普通停服命令等待检查点写入。需要同时开启检查点重启。恢复期间停服会保留原检查点。"),
                 Map.entry("carpet.rule.peekCompatibility.name", "Peek 容器提示兼容"),
                 Map.entry("carpet.rule.peekCompatibility.desc", "向跟踪区块的客户端同步潜影盒和饰纹陶罐内容，供 Peek 显示。服务端已安装 Peek 时由 Peek 处理。"),
+                Map.entry("carpet.rule.asyncMacSystemReportHardware.name", "macOS 报告硬件预热"),
+                Map.entry("carpet.rule.asyncMacSystemReportHardware.desc", "后台采集显卡和物理内存信息。快照就绪后，报告复用采集结果。"),
                 Map.entry("carpet.rule.villagerTradeOnly.name", "村民交易模式"),
                 Map.entry("carpet.rule.villagerTradeOnly.desc", "开放 /villagerTradeOnly。登记方块上的村民暂停完整 AI，保留交易与补货。"),
                 Map.entry("carpet.rule.commandGuiInventorySync.name", "Command-GUI 假人库存与取货"),
