@@ -69,7 +69,7 @@ public final class CommandGuiInventory implements AutoCloseable {
     }
 
     private record Request(Operation operation, String id, boolean live, boolean force, UUID target,
-                           String epoch, long revision) {}
+                           String epoch, long revision, long acceptedAt) {}
 
     private static final class Session {
         final ServerPlayer player;
@@ -115,14 +115,19 @@ public final class CommandGuiInventory implements AutoCloseable {
     private static final class Scan {
         final boolean all;
         final boolean force;
+        final long started;
         final ArrayDeque<Read> pending = new ArrayDeque<>();
+        int total;
         int remaining;
 
-        Scan(boolean all, boolean force) {
+        Scan(boolean all, boolean force, long started) {
             this.all = all;
             this.force = force;
+            this.started = started;
         }
     }
+
+    private record Baseline(CommandGuiInventoryLedger.Snapshot snapshot, long completedAt, long firstRevision) {}
 
     private record Read(UUID id, String name, boolean fresh, Scan scan, Session viewer, Active active) {}
 
@@ -174,7 +179,9 @@ public final class CommandGuiInventory implements AutoCloseable {
         return worker;
     });
     private Scan scanning;
-    private boolean warmNeeded;
+    private Baseline baseline;
+    private Map<UUID, String> trustedRoster = Map.of();
+    private Set<UUID> blockedProfiles = Set.of();
     private volatile boolean closed;
     private long tick;
     private long nextOnline;
@@ -194,6 +201,17 @@ public final class CommandGuiInventory implements AutoCloseable {
     private long acks;
     private long errors;
     private long parts;
+    private long requestsReceived;
+    private long requestsAccepted;
+    private long requestDrops;
+    private long fastSubscribes;
+    private long timeouts;
+    private long unchangedFiles;
+    private long missingFiles;
+    private long failedFiles;
+    private long lastFullScanMs;
+    private long lastFirstPartMs;
+    private long lastResponseMs;
 
     public CommandGuiInventory(MinecraftServer server, InventoryPolicy policy, Sender sender) {
         this.server = Objects.requireNonNull(server);
@@ -204,7 +222,9 @@ public final class CommandGuiInventory implements AutoCloseable {
 
     /** Must be invoked from the server play thread. */
     public void request(ServerPlayer player, String json) {
+        requestsReceived++;
         if (closed || !connected(player) || !sender.available(player)) {
+            requestDrops++;
             return;
         }
         Session session = sessions.get(player.getUUID());
@@ -214,13 +234,15 @@ public final class CommandGuiInventory implements AutoCloseable {
             session = null;
         }
         if (admissionRemaining <= 0 || session != null && !admit(session)) {
+            requestDrops++;
             return;
         }
         admissionRemaining--;
         Request request;
         try {
-            request = parse(json);
+            request = parse(json, System.nanoTime());
         } catch (IllegalArgumentException malformed) {
+            requestDrops++;
             return;
         }
         if (request.operation == Operation.UNSUBSCRIBE) {
@@ -232,6 +254,7 @@ public final class CommandGuiInventory implements AutoCloseable {
         }
         if (session == null) {
             if (sessions.size() == MAX_VIEWERS) {
+                requestDrops++;
                 return;
             }
             session = new Session(player);
@@ -244,6 +267,7 @@ public final class CommandGuiInventory implements AutoCloseable {
             rejectLater(session, request.id, "busy", "Too many pending inventory requests");
         } else {
             session.waiting.addLast(request);
+            requestsAccepted++;
         }
     }
 
@@ -254,15 +278,23 @@ public final class CommandGuiInventory implements AutoCloseable {
         ++tick;
         admissionRemaining = MAX_REQUESTS_PER_TICK;
         long now = System.nanoTime();
+        refreshScope();
         removeDisconnected();
         beginWaiting(now);
-        chooseScan();
+        chooseScan(now);
         onlineRemaining = MAX_ONLINE_PER_TICK;
         drainFiles();
         runReads(priority);
         if (scanning != null) {
             runReads(scanning.pending);
             if (scanning.remaining == 0) {
+                if (scanning.all) {
+                    var snapshot = index.snapshot();
+                    long completedAt = System.nanoTime();
+                    long firstRevision = baseline == null ? snapshot.revision() : baseline.firstRevision;
+                    baseline = new Baseline(snapshot, completedAt, firstRevision);
+                    lastFullScanMs = elapsedMillis(scanning.started, completedAt);
+                }
                 scanning = null;
             }
         }
@@ -273,13 +305,41 @@ public final class CommandGuiInventory implements AutoCloseable {
         if (closed) {
             return;
         }
-        warmNeeded = true;
+        resetBaseline();
+        stamps.clear();
+    }
+
+    private void refreshScope() {
+        Map<UUID, String> roster = policy.trustedBots();
+        Set<UUID> blocked = new HashSet<>();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            UUID id = player.getUUID();
+            String name = roster.get(id);
+            if (name != null && !trustedOnline(player, name)) {
+                blocked.add(id);
+            }
+        }
+        if ((roster != trustedRoster && !roster.equals(trustedRoster)) || !blocked.equals(blockedProfiles)) {
+            resetBaseline();
+            blockedProfiles = Set.copyOf(blocked);
+        }
+        trustedRoster = roster;
+    }
+
+    private void resetBaseline() {
+        baseline = null;
+        scanning = null;
         generation++;
         nextOffline = 0;
         nextOnline = 0;
-        stamps.clear();
         for (Session session : sessions.values()) {
             session.rebaseline = session.subscribed;
+            if (session.active != null) {
+                session.active.scan = null;
+            }
+            if (session.transfer != null && !session.transfer.type.equals("error")) {
+                cancelTransfer(session);
+            }
         }
     }
 
@@ -297,18 +357,64 @@ public final class CommandGuiInventory implements AutoCloseable {
 
     public JsonObject metrics() {
         var report = new JsonObject();
+        long now = System.nanoTime();
+        int queued = 0;
+        int active = 0;
+        int sending = 0;
+        long oldestQueuedMs = 0;
+        for (Session session : sessions.values()) {
+            queued += session.waiting.size();
+            if (!session.waiting.isEmpty()) {
+                oldestQueuedMs = Math.max(oldestQueuedMs, elapsedMillis(session.waiting.getFirst().acceptedAt, now));
+            }
+            if (session.active != null) {
+                active++;
+            }
+            if (session.transfer != null) {
+                sending++;
+            }
+        }
         report.addProperty("epoch", index.epoch());
         report.addProperty("revision", index.revision());
         report.addProperty("accounts", index.size());
         report.addProperty("sessions", sessions.size());
+        report.addProperty("trustedAccounts", trustedRoster.size());
+        report.addProperty("baselineReady", baseline != null);
+        report.addProperty("baselineRevision", baseline == null ? -1 : baseline.snapshot.revision());
+        report.addProperty("baselineAgeMs", baseline == null ? -1 : elapsedMillis(baseline.completedAt, now));
+        report.addProperty("scanFull", scanning != null && scanning.all);
+        report.addProperty("scanTotal", scanning == null ? 0 : scanning.total);
+        report.addProperty("scanRemaining", scanning == null ? 0 : scanning.remaining);
+        report.addProperty("scanAgeMs", scanning == null ? 0 : elapsedMillis(scanning.started, now));
+        report.addProperty("lastFullScanMs", lastFullScanMs);
+        report.addProperty("requestsReceived", requestsReceived);
+        report.addProperty("requestsAccepted", requestsAccepted);
+        report.addProperty("requestDrops", requestDrops);
+        report.addProperty("queuedRequests", queued);
+        report.addProperty("oldestQueuedMs", oldestQueuedMs);
+        report.addProperty("activeRequests", active);
+        report.addProperty("diskPending", diskPending);
         report.addProperty("onlineReads", onlineReads);
         report.addProperty("offlineReads", offlineReads);
+        report.addProperty("unchangedFiles", unchangedFiles);
+        report.addProperty("missingFiles", missingFiles);
+        report.addProperty("failedFiles", failedFiles);
         report.addProperty("fulls", fulls);
         report.addProperty("deltas", deltas);
         report.addProperty("acks", acks);
         report.addProperty("errors", errors);
+        report.addProperty("fastSubscribes", fastSubscribes);
+        report.addProperty("timeouts", timeouts);
+        report.addProperty("sending", sending);
+        report.addProperty("outboundBytes", outbound);
         report.addProperty("parts", parts);
+        report.addProperty("lastFirstPartMs", lastFirstPartMs);
+        report.addProperty("lastResponseMs", lastResponseMs);
         return report;
+    }
+
+    private static long elapsedMillis(long start, long end) {
+        return TimeUnit.NANOSECONDS.toMillis(end - start);
     }
 
     @Override
@@ -318,6 +424,7 @@ public final class CommandGuiInventory implements AutoCloseable {
         finishedReads.clear();
         priority.clear();
         scanning = null;
+        baseline = null;
         sessions.clear();
         stamps.clear();
         outbound = 0;
@@ -346,8 +453,7 @@ public final class CommandGuiInventory implements AutoCloseable {
 
     private void limitUnauthorized(Session session) {
         if (session.transfer != null && !session.transfer.type.equals("error")) {
-            outbound -= session.transfer.bytes.length;
-            session.transfer = null;
+            cancelTransfer(session);
         }
         if (session.active != null) {
             rejectLater(session, session.active.request.id, "permission_denied", "Inventory viewing is not permitted");
@@ -375,6 +481,7 @@ public final class CommandGuiInventory implements AutoCloseable {
                 continue;
             }
             if (now - active.expires >= 0) {
+                timeouts++;
                 active.problem = "Inventory reading did not complete in time";
                 active.completed = true;
                 active.failed = true;
@@ -392,14 +499,14 @@ public final class CommandGuiInventory implements AutoCloseable {
         }
     }
 
-    private void chooseScan() {
+    private void chooseScan(long now) {
         boolean demand = false;
         boolean force = false;
         boolean push = false;
         for (Session session : sessions.values()) {
             push |= session.subscribed && (session.live || session.rebaseline);
             Active active = session.active;
-            if (active != null && !active.completed && active.request.operation != Operation.VERIFY) {
+            if (needsScan(active)) {
                 if (active.scan == null && scanning != null && scanning.all && (!active.request.force || scanning.force)) {
                     active.scan = scanning;
                 }
@@ -409,19 +516,18 @@ public final class CommandGuiInventory implements AutoCloseable {
                 }
             }
         }
-        if (scanning != null || !demand && !push) {
+        if (scanning != null || !demand && !push && baseline != null) {
             return;
         }
         var timing = policy.timing();
         boolean consistency = tick >= nextConsistency;
-        boolean all = demand || warmNeeded;
+        boolean all = demand || baseline == null || consistency;
         boolean online = all || tick >= nextOnline;
         boolean offline = all || tick >= nextOffline || consistency;
         if (!online && !offline) {
             return;
         }
-        var trusted = policy.trustedBots();
-        if (trusted.size() > MAX_ROSTER) {
+        if (trustedRoster.size() > MAX_ROSTER) {
             for (Session session : sessions.values()) {
                 if (session.active != null && session.active.request.operation != Operation.VERIFY) {
                     session.active.completed = true;
@@ -435,21 +541,20 @@ public final class CommandGuiInventory implements AutoCloseable {
             }
             return;
         }
-        var scan = new Scan(all, force || consistency);
-        trusted.forEach((id, name) -> {
+        var scan = new Scan(all, force || consistency, now);
+        trustedRoster.forEach((id, name) -> {
             ServerPlayer current = server.getPlayerList().getPlayer(id);
-            if (current == null ? offline : online) {
+            if (!blockedProfiles.contains(id) && (current == null ? offline : online)) {
                 scan.pending.addLast(new Read(id, name, scan.force, scan, null, null));
                 scan.remaining++;
             }
         });
+        scan.total = scan.remaining;
         scanning = scan;
         if (all) {
-            warmNeeded = false;
             for (Session session : sessions.values()) {
                 Active active = session.active;
-                if (active != null && !active.completed && active.scan == null
-                        && active.request.operation != Operation.VERIFY) {
+                if (needsScan(active) && active.scan == null) {
                     active.scan = scan;
                 }
             }
@@ -463,6 +568,11 @@ public final class CommandGuiInventory implements AutoCloseable {
         if (consistency) {
             nextConsistency = tick + 20L * Math.max(1, timing.consistencySeconds());
         }
+    }
+
+    private boolean needsScan(Active active) {
+        return active != null && !active.completed && (active.request.operation == Operation.REFRESH
+                || active.request.operation == Operation.SUBSCRIBE && baseline == null);
     }
 
     private void runReads(ArrayDeque<Read> pending) {
@@ -574,6 +684,7 @@ public final class CommandGuiInventory implements AutoCloseable {
                     publish(read, row(read, false, contents), null);
                 }
                 case UNCHANGED -> {
+                    unchangedFiles++;
                     var row = index.row(read.id);
                     if (row == null || row.online() || !row.name().equals(read.name)) {
                         stamps.remove(read.id);
@@ -583,11 +694,13 @@ public final class CommandGuiInventory implements AutoCloseable {
                     }
                 }
                 case MISSING -> {
+                    missingFiles++;
                     stamps.remove(read.id);
                     index.set(read.id, null);
                     finish(read, null, null, "No saved inventory is available for the target");
                 }
                 case FAILED -> {
+                    failedFiles++;
                     stamps.remove(read.id);
                     var row = row(read, false, CommandGuiInventoryContents.unavailable("Saved inventory could not be read"));
                     index.set(read.id, row);
@@ -606,8 +719,9 @@ public final class CommandGuiInventory implements AutoCloseable {
         finish(read, index.row(read.id), holder, null);
     }
 
-    private static boolean obsolete(Read read) {
-        return read.active != null && (read.viewer.active != read.active || read.active.completed);
+    private boolean obsolete(Read read) {
+        return read.scan != null && read.scan != scanning
+                || read.active != null && (read.viewer.active != read.active || read.active.completed);
     }
 
     private static void finish(Read read, CommandGuiInventoryLedger.Row row, ServerPlayer holder, String problem) {
@@ -677,8 +791,8 @@ public final class CommandGuiInventory implements AutoCloseable {
                         || current != null && !trustedOnline(current, active.row.name())) {
                     transmit(session, index.error(request.id, "verification_failed",
                             "The target changed while its inventory was being verified"), active);
-                } else if (!active.syncedBeforeAck && session.subscribed && session.live && session.cursor >= 0
-                        && session.cursor != index.revision()) {
+                } else if (!active.syncedBeforeAck && baseline != null && !session.rebaseline && session.subscribed
+                        && session.live && session.cursor >= 0 && session.cursor != index.revision()) {
                     active.syncedBeforeAck = true;
                     transmit(session, liveUpdate(session), null);
                 } else {
@@ -686,17 +800,27 @@ public final class CommandGuiInventory implements AutoCloseable {
                 }
                 return true;
             }
-            if (request.operation != Operation.VERIFY && active.scan != null && active.scan.remaining == 0) {
-                var answer = request.operation == Operation.SUBSCRIBE
-                        && index.canResume(request.epoch, request.revision) && request.revision < index.revision()
+            if (request.operation == Operation.SUBSCRIBE && baseline != null) {
+                if (active.scan == null) {
+                    fastSubscribes++;
+                }
+                var answer = !session.rebaseline && request.revision >= baseline.firstRevision
+                        && index.canResume(request.epoch, request.revision)
                         ? index.delta(request.id, request.revision, session.templates::contains)
-                        : index.full(request.id, session.templates::contains);
+                        : baselineFull(request.id, session, request.live);
                 transmit(session, answer, active);
                 return true;
             }
+            if (request.operation == Operation.REFRESH && active.scan != null && active.scan.remaining == 0) {
+                transmit(session, index.full(request.id, session.templates::contains), active);
+                return true;
+            }
         }
-        if (session.subscribed && session.rebaseline && !warmNeeded && (scanning == null || !scanning.all)) {
-            transmit(session, index.full("", session.templates::contains), null);
+        if (baseline == null) {
+            return false;
+        }
+        if (session.subscribed && session.rebaseline) {
+            transmit(session, baselineFull("", session, session.live), null);
             return true;
         }
         if (session.subscribed && session.live && session.cursor != index.revision() && !session.rebaseline) {
@@ -704,6 +828,14 @@ public final class CommandGuiInventory implements AutoCloseable {
             return true;
         }
         return false;
+    }
+
+    private CommandGuiInventoryLedger.Message baselineFull(String request, Session session, boolean live) {
+        var snapshot = baseline.snapshot;
+        // If history has rolled over, the ledger still has full coverage for this scope.
+        return live && index.canResume(index.epoch(), snapshot.revision())
+                ? index.full(request, session.templates::contains, snapshot)
+                : index.full(request, session.templates::contains);
     }
 
     private CommandGuiInventoryLedger.Message liveUpdate(Session session) {
@@ -724,7 +856,8 @@ public final class CommandGuiInventory implements AutoCloseable {
             session.rebaseline = false;
         }
         String type = message.json().get("type").getAsString();
-        session.transfer = new Transfer(++sequence, bytes, type, index.revision(), generation, message.newTemplates(), active);
+        long revision = message.json().has("revision") ? message.json().get("revision").getAsLong() : -1;
+        session.transfer = new Transfer(++sequence, bytes, type, revision, generation, message.newTemplates(), active);
         outbound += bytes.length;
     }
 
@@ -738,6 +871,9 @@ public final class CommandGuiInventory implements AutoCloseable {
         } catch (RuntimeException disconnected) {
             discard(session);
             return false;
+        }
+        if (transfer.cursor == 0 && transfer.active != null) {
+            lastFirstPartMs = elapsedMillis(transfer.active.request.acceptedAt, System.nanoTime());
         }
         parts++;
         if (++transfer.cursor < transfer.parts()) {
@@ -772,6 +908,7 @@ public final class CommandGuiInventory implements AutoCloseable {
             default -> throw new IllegalStateException("Unsupported inventory response");
         }
         if (transfer.active != null) {
+            lastResponseMs = elapsedMillis(transfer.active.request.acceptedAt, System.nanoTime());
             session.active = null;
         }
         return true;
@@ -779,12 +916,16 @@ public final class CommandGuiInventory implements AutoCloseable {
 
     private void discard(Session session) {
         if (session.transfer != null) {
-            outbound -= session.transfer.bytes.length;
-            session.transfer = null;
+            cancelTransfer(session);
         }
         session.waiting.clear();
         session.active = null;
         session.subscribed = false;
+    }
+
+    private void cancelTransfer(Session session) {
+        outbound -= session.transfer.bytes.length;
+        session.transfer = null;
     }
 
     private void rejectLater(Session session, String id, String code, String detail) {
@@ -811,7 +952,7 @@ public final class CommandGuiInventory implements AutoCloseable {
         return exactName.equals(player.getGameProfile().name()) && policy.isTrustedFake(player);
     }
 
-    private static Request parse(String text) {
+    private static Request parse(String text, long acceptedAt) {
         if (text == null || text.length() > REQUEST_LIMIT || text.getBytes(StandardCharsets.UTF_8).length > REQUEST_LIMIT) {
             throw new IllegalArgumentException("Inventory request exceeds size limit");
         }
@@ -837,7 +978,7 @@ public final class CommandGuiInventory implements AutoCloseable {
             UUID target = op == Operation.VERIFY ? UUID.fromString(data.get("uuid").getAsString()) : null;
             String epoch = data.has("epoch") ? data.get("epoch").getAsString() : "";
             long cursor = data.has("revision") ? Long.parseLong(data.get("revision").getAsString()) : -1;
-            return new Request(op, id, live, force, target, epoch, cursor);
+            return new Request(op, id, live, force, target, epoch, cursor, acceptedAt);
         } catch (RuntimeException malformed) {
             throw new IllegalArgumentException("Invalid inventory request", malformed);
         }

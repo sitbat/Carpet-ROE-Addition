@@ -191,6 +191,10 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 
 `commandGuiInventorySync` 提供已确认假人的在线和离线库存同步、取货召集和 `/inventorysync` 管理命令。查看权限沿用服务端配置。全新配置默认允许普通玩家查看。取货使用发起玩家已有的 Carpet 召唤、原版传送和已安装 Org 的批量召回权限。有类型取货协议的客户端会收到取货黑名单，名单按区分大小写的完整游戏 ID 生效。聊天中的原生指令仍由各自的权限和规则控制。
 
+服务开启后即开始预热库存，即使当时没有玩家在线。首次扫描完成后，当前名册内的库存可立即用于后续订阅，实际变化继续按现有同步设置增量发送。名册或访问配置变更后会重新建立基线。手动刷新仍重新读取库存，取货前核实仍针对具体账户读取。
+
+管理员可用 `/inventorysync status` 检查首次扫描及请求状态。`baselineReady` 表示已有完整基线，`scanTotal` 和 `scanRemaining` 显示扫描总数与剩余项，`fastSubscribes` 统计直接使用已有基线的订阅，`lastFirstPartMs` 和 `lastResponseMs` 分别记录最近请求开始发包和发送结束的耗时。
+
 ```text
 /inventorysync status
 /inventorysync reload

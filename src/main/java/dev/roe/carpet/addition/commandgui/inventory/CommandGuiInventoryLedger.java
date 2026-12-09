@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.ArrayDeque;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -25,6 +26,8 @@ final class CommandGuiInventoryLedger {
     }
 
     record Message(JsonObject json, Set<String> newTemplates) {}
+
+    record Snapshot(long revision, Map<UUID, Row> accounts) {}
 
     private record Edit(long revision, UUID uuid, boolean remove, boolean replace, Map<String, Long> counts, long weight) {}
 
@@ -121,8 +124,21 @@ final class CommandGuiInventoryLedger {
     }
 
     Message full(String request, Predicate<String> knows) {
+        return full(request, knows, revision, accounts);
+    }
+
+    Snapshot snapshot() {
+        return new Snapshot(revision, Collections.unmodifiableMap(new LinkedHashMap<>(accounts)));
+    }
+
+    Message full(String request, Predicate<String> knows, Snapshot snapshot) {
+        return full(request, knows, snapshot.revision, snapshot.accounts);
+    }
+
+    private Message full(String request, Predicate<String> knows, long cursor, Map<UUID, Row> rows) {
         var message = new Response("full", request, knows);
-        accounts.forEach((id, row) -> message.account(id, row, row.contents.counts(), true));
+        message.json.addProperty("revision", cursor);
+        rows.forEach((id, row) -> message.account(id, row, row.contents.counts(), true));
         return message.finish();
     }
 
