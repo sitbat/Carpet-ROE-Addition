@@ -79,8 +79,12 @@ final class InventoryPolicyFiles {
                 integer(document, "offlineScanSeconds", 60, 10, 3600),
                 integer(document, "consistencySeconds", 300, 60, 86400),
                 integer(document, "offlineApplyPerTick", 2, 1, 32));
+        Map<UUID, String> imports = readBots(document, "botAccounts");
+        if (imports.values().stream().anyMatch(name -> !InventoryPolicy.validName(name))) {
+            throw new IOException("Invalid exact game ID in inventory policy");
+        }
         return new Config(access == null || access.getAsBoolean(), timing,
-                Map.copyOf(readBots(document, "botAccounts")),
+                Map.copyOf(imports),
                 Set.copyOf(readAccounts(document, "allowedViewers")), document);
     }
 
@@ -202,7 +206,10 @@ final class InventoryPolicyFiles {
             throw new IOException(key + " must be an object");
         }
         for (var entry : entries.entrySet()) {
-            result.put(uuid(entry.getKey()), gameId(entry.getValue()));
+            if (!(entry.getValue() instanceof JsonPrimitive text) || !text.isString()) {
+                throw new IOException(key + " must map account UUIDs to names");
+            }
+            result.put(uuid(entry.getKey()), text.getAsString());
         }
         return result;
     }

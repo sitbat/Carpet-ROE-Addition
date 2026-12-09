@@ -192,4 +192,4 @@ Whiteout 的 `mc117075` 会把即时删除变成延迟批量删除。要验证�
 
 - `config/command-gui-inventory-sync.json` 保存查看权限、扫描预算与导入账户。
 - `config/command-gui-inventory-sync-supply-blacklist.json` 保存取货黑名单。
-- `world/command-gui-inventory-sync/known-bots.json` 保存世界的可信假人名册。该文件随世界进入 Prime Backup，库存规则关闭时也可捕获。
+- `world/command-gui-inventory-sync/known-bots.json` 保存世界的可信假人名册。该文件随世界进入 Prime Backup，库存规则关闭时也可捕获。 格式特殊的历史游戏 ID 会保留在名册中，其余符合当前格式的假人可以照常参与库存同步和取货。

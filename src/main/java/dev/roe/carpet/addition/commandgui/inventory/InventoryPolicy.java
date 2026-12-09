@@ -146,14 +146,21 @@ public final class InventoryPolicy {
 
     public Map<UUID, String> trustedBots() {
         if (botSnapshot == null) {
-            botSnapshot = Map.copyOf(bots);
+            // Legacy roster spellings are preserved on disk. Only names the current protocol accepts are usable.
+            var trusted = new HashMap<UUID, String>();
+            bots.forEach((id, name) -> {
+                if (validName(name)) {
+                    trusted.put(id, name);
+                }
+            });
+            botSnapshot = Map.copyOf(trusted);
         }
         return botSnapshot;
     }
 
     public String trustedName(UUID id) {
         String name = bots.get(id);
-        if (name == null || realAccounts.contains(id)) {
+        if (!validName(name) || realAccounts.contains(id)) {
             return null;
         }
         ServerPlayer present = server.getPlayerList().getPlayer(id);
@@ -234,7 +241,8 @@ public final class InventoryPolicy {
         if (present != null && !name.equals(present.getGameProfile().name())) {
             throw new IOException("The game ID differs from the loaded fake profile");
         }
-        if (bots.entrySet().stream().anyMatch(entry -> !id.equals(entry.getKey()) && name.equalsIgnoreCase(entry.getValue()))) {
+        if (trustedBots().entrySet().stream()
+                .anyMatch(entry -> !id.equals(entry.getKey()) && name.equalsIgnoreCase(entry.getValue()))) {
             throw new IOException("Another trusted UUID already owns this game ID");
         }
         var imports = new HashMap<>(config.imports());
