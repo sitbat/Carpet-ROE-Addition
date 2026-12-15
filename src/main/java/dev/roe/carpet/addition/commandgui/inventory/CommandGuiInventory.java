@@ -383,6 +383,7 @@ public final class CommandGuiInventory implements AutoCloseable {
         report.addProperty("baselineRevision", baseline == null ? -1 : baseline.snapshot.revision());
         report.addProperty("baselineAgeMs", baseline == null ? -1 : elapsedMillis(baseline.completedAt, now));
         report.addProperty("scanFull", scanning != null && scanning.all);
+        report.addProperty("scanForced", scanning != null && scanning.force);
         report.addProperty("scanTotal", scanning == null ? 0 : scanning.total);
         report.addProperty("scanRemaining", scanning == null ? 0 : scanning.remaining);
         report.addProperty("scanAgeMs", scanning == null ? 0 : elapsedMillis(scanning.started, now));
@@ -502,25 +503,34 @@ public final class CommandGuiInventory implements AutoCloseable {
     private void chooseScan(long now) {
         boolean demand = false;
         boolean force = false;
+        boolean quickRefresh = false;
         boolean push = false;
         for (Session session : sessions.values()) {
             push |= session.subscribed && (session.live || session.rebaseline);
             Active active = session.active;
             if (needsScan(active)) {
-                if (active.scan == null && scanning != null && scanning.all && (!active.request.force || scanning.force)) {
+                if (active.scan == null && canJoinScan(active.request, scanning)) {
                     active.scan = scanning;
                 }
                 if (active.scan == null) {
                     demand = true;
                     force |= active.request.force;
+                    quickRefresh |= active.request.operation == Operation.REFRESH && !active.request.force;
                 }
             }
         }
-        if (scanning != null || !demand && !push && baseline != null) {
+        if (scanning != null) {
+            if (!quickRefresh || scanning.all) {
+                return;
+            }
+            // A partial background scan cannot satisfy a refresh. The new full pass covers its work.
+            scanning = null;
+        }
+        if (!demand && !push && baseline != null) {
             return;
         }
         var timing = policy.timing();
-        boolean consistency = tick >= nextConsistency;
+        boolean consistency = tick >= nextConsistency && (!quickRefresh || force);
         boolean all = demand || baseline == null || consistency;
         boolean online = all || tick >= nextOnline;
         boolean offline = all || tick >= nextOffline || consistency;
@@ -568,6 +578,14 @@ public final class CommandGuiInventory implements AutoCloseable {
         if (consistency) {
             nextConsistency = tick + 20L * Math.max(1, timing.consistencySeconds());
         }
+    }
+
+    private static boolean canJoinScan(Request request, Scan scan) {
+        if (scan == null || !scan.all) {
+            return false;
+        }
+        return request.operation == Operation.SUBSCRIBE
+                || (request.force ? scan.force : scan.started - request.acceptedAt >= 0);
     }
 
     private boolean needsScan(Active active) {
@@ -659,23 +677,36 @@ public final class CommandGuiInventory implements AutoCloseable {
     }
 
     private void drainFiles() {
-        int limit = Math.clamp(policy.timing().offlineApplyPerTick(), 1, 16);
-        for (int i = 0; i < limit; i++) {
-            DiskResult result = finishedReads.poll();
+        int applyRemaining = Math.clamp(policy.timing().offlineApplyPerTick(), 1, 16);
+        for (int i = 0; i < MAX_DISK_PENDING; i++) {
+            DiskResult result = finishedReads.peek();
             if (result == null) {
                 return;
             }
+            Read read = result.read;
+            boolean discarded = obsolete(read);
+            boolean needsRetry = !discarded && (!read.name.equals(policy.trustedName(read.id))
+                    || server.getPlayerList().getPlayer(read.id) != null);
+            boolean applies = !discarded && !needsRetry && (result.state == DiskState.DATA
+                    || result.state == DiskState.FAILED || result.state == DiskState.MISSING && index.row(read.id) != null);
+            // Stop at a deferred mutation so a later read of the same holder cannot overtake it.
+            if (applies && applyRemaining == 0) {
+                return;
+            }
+            finishedReads.remove();
             diskPending--;
             if (result.readFile) {
                 offlineReads++;
             }
-            Read read = result.read;
-            if (obsolete(read)) {
+            if (discarded) {
                 continue;
             }
-            if (!read.name.equals(policy.trustedName(read.id)) || server.getPlayerList().getPlayer(read.id) != null) {
+            if (needsRetry) {
                 priority.addLast(read);
                 continue;
+            }
+            if (applies) {
+                applyRemaining--;
             }
             switch (result.state) {
                 case DATA -> {
@@ -686,7 +717,8 @@ public final class CommandGuiInventory implements AutoCloseable {
                 case UNCHANGED -> {
                     unchangedFiles++;
                     var row = index.row(read.id);
-                    if (row == null || row.online() || !row.name().equals(read.name)) {
+                    if (row == null || row.online() || !row.name().equals(read.name)
+                            || !result.stamp.equals(stamps.get(read.id))) {
                         stamps.remove(read.id);
                         priority.addLast(new Read(read.id, read.name, true, read.scan, read.viewer, read.active));
                     } else {
